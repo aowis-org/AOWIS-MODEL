@@ -11,6 +11,16 @@ The typed canonical codec envelope is **format 2** since A3: format 1
 without migration. Old development repositories must be recreated; all MODEL
 consumers must use matching codecs before exchanging payloads.
 
+Entity-attached annotation extensions use **format 3 only for** `MapAnnotation`,
+`MapAnnotationAnchor` and `MapAnnotationStyle` values that actually use a link
+fraction or disable `show_on_map`. All other typed payloads, including existing
+free and point-attached annotations, continue using the exact format 2 layout.
+Format 2 decodes the new fields as absent fraction and `show_on_map = true`.
+Encoding a value with those defaults uses format 2; redundant format 3 images
+are rejected. This preserves existing revision payload hashes and journal
+before-images. Older consumers cannot decode format 3; rebuild all consumers
+with matching MODEL before using these features.
+
 The canonical entity payload uses deterministic binary `QDataStream` fields,
 not ZIP-compressed JSON. Small logical editing transactions are kept as
 uncompressed, bounded binary frames with integrity checks. Use compression on

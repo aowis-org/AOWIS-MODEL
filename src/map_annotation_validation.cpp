@@ -27,15 +27,19 @@ struct AnchorTargetType
 {
     const char *canonical_entity_type;
     MapAnnotationDomain domain;
+    bool link = false;
 };
 
-// The single MODEL catalogue of entities with an unambiguous WGS84 point
-// position. DVMDB uses the same registry before resolving an attachment.
+// The single MODEL catalogue of point and line attachment targets.
+// DVMDB must additionally verify same-network membership and target type.
 constexpr AnchorTargetType anchorTargetTypes[] = {
     {"HydraulicNodeJunction", MapAnnotationDomain::Distribution},
     {"HydraulicNodeReservoir", MapAnnotationDomain::Distribution},
     {"HydraulicNodeTank", MapAnnotationDomain::Distribution},
-    {"HydraulicDemandPoint", MapAnnotationDomain::Distribution}
+    {"HydraulicDemandPoint", MapAnnotationDomain::Distribution},
+    {"HydraulicLinkPipe", MapAnnotationDomain::Distribution, true},
+    {"HydraulicLinkPump", MapAnnotationDomain::Distribution, true},
+    {"HydraulicLinkValve", MapAnnotationDomain::Distribution, true}
 };
 
 void validateAnchor(const MapAnnotationAnchor &value, const QString &prefix,
@@ -45,7 +49,17 @@ void validateAnchor(const MapAnnotationAnchor &value, const QString &prefix,
         issue(report, prefix + QStringLiteral(".entity_uuid"), QStringLiteral("must not be null"));
     if (!mapAnnotationAnchorTargetDomain(value.entity_type))
         issue(report, prefix + QStringLiteral(".entity_type"),
-              QStringLiteral("unsupported point-position entity type"));
+              QStringLiteral("unsupported annotation target entity type"));
+    else if (mapAnnotationAnchorIsLink(value.entity_type))
+    {
+        if (!value.link_fraction || !std::isfinite(*value.link_fraction) ||
+            *value.link_fraction < 0.0 || *value.link_fraction > 1.0)
+            issue(report, prefix + QStringLiteral(".link_fraction"),
+                  QStringLiteral("link target requires a finite fraction between 0 and 1"));
+    }
+    else if (value.link_fraction)
+        issue(report, prefix + QStringLiteral(".link_fraction"),
+              QStringLiteral("point target must not have a link fraction"));
     if (!std::isfinite(value.offset_east_m) || !std::isfinite(value.offset_north_m))
         issue(report, prefix + QStringLiteral(".offset"), QStringLiteral("offsets must be finite"));
 }
@@ -116,6 +130,14 @@ std::optional<MapAnnotationDomain> mapAnnotationAnchorTargetDomain(const QString
             return target.domain;
     }
     return std::nullopt;
+}
+
+bool mapAnnotationAnchorIsLink(const QString &entityType)
+{
+    for (const AnchorTargetType &target : anchorTargetTypes)
+        if (entityType == QLatin1StringView(target.canonical_entity_type))
+            return target.link;
+    return false;
 }
 
 ModelValidationReport validateMapAnnotationAnchor(const MapAnnotationAnchor &value)

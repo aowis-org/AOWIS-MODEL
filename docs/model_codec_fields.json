@@ -1379,6 +1379,10 @@
     [
       "double",
       "offset_north_m"
+    ],
+    [
+      "std::optional<double>",
+      "link_fraction"
     ]
   ],
   "MapAnnotationLayer": [
@@ -1407,6 +1411,10 @@
     [
       "bool",
       "visible"
+    ],
+    [
+      "bool",
+      "show_on_map"
     ]
   ],
   "MultiSpeciesConstant": [

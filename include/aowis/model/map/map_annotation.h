@@ -29,13 +29,19 @@ struct MapAnnotationAnchor
     QString entity_type;
     double offset_east_m = 0.0;
     double offset_north_m = 0.0;
+    // Required for links: fraction of geographic polyline length from the
+    // from-node to the to-node (not the measured hydraulic length).
+    std::optional<double> link_fraction;
 };
 
 struct MapAnnotationStyle
 {
     MapAnnotationTextSize text_size = MapAnnotationTextSize::Normal;
     bool show_background = false;
+    // Existing monitor visibility flag. The editor ignores it.
     bool visible = true;
+    // Master map visibility: false keeps the note accessible in the inspector.
+    bool show_on_map = true;
 };
 
 struct MapAnnotation
@@ -64,10 +70,12 @@ namespace aowis::model
 inline constexpr const char *mapAnnotationEditType = "map.annotation";
 inline constexpr const char *mapAnnotationLayerRootEditType = "MapAnnotationLayerRoot";
 
-// Returns the owning engineering domain for a point-position anchor type.
-// An absent result means no stable geographic point resolver is registered.
+// Returns the owning engineering domain for a supported anchor type.
+// An absent result means the type cannot be an annotation target.
 // DVMDB must additionally verify target existence and same-network ownership.
 std::optional<MapAnnotationDomain> mapAnnotationAnchorTargetDomain(const QString &entityType);
+// True for a supported target whose anchor requires a link fraction.
+bool mapAnnotationAnchorIsLink(const QString &entityType);
 } // namespace aowis::model
 
 #endif // AOWIS_MODEL_MAP_MAP_ANNOTATION_H

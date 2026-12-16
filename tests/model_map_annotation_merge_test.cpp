@@ -82,13 +82,31 @@ int main()
     left.style.show_background = true;
     right.style.text_size = MapAnnotationTextSize::Large;
     right.style.visible = false;
+    left.style.show_on_map = false;
     const std::optional<ModelFieldMerge> independent = mergeAnnotation(baseline, left, right);
     const std::optional<MapAnnotation> independentValue = independent && !independent->content.isEmpty() ?
         ModelCodec<MapAnnotation>::decode(independent->content) : std::nullopt;
     require(independent && independent->conflicting_fields.isEmpty() && independentValue &&
         independentValue->text == left.text && independentValue->style.show_background &&
         independentValue->style.text_size == right.style.text_size &&
-        !independentValue->style.visible, "disjoint annotation edits merge by field");
+        !independentValue->style.visible && !independentValue->style.show_on_map,
+        "disjoint annotation edits merge by field, including map visibility");
+
+    MapAnnotation linkBase = baseline;
+    linkBase.anchor = MapAnnotationAnchor{createUuidV7(), QStringLiteral("HydraulicLinkPipe"),
+                                         0.0, 0.0, 0.25};
+    MapAnnotation linkLeft = linkBase;
+    MapAnnotation linkRight = linkBase;
+    linkLeft.anchor->link_fraction = 0.5;
+    linkRight.style.show_on_map = false;
+    const auto linkMerge = mergeAnnotation(linkBase, linkLeft, linkRight);
+    const auto linkMerged = linkMerge ? ModelCodec<MapAnnotation>::decode(linkMerge->content) : std::nullopt;
+    require(linkMerged && linkMerged->anchor && linkMerged->anchor->link_fraction == 0.5 &&
+        !linkMerged->style.show_on_map, "link placement merges independently of visibility");
+    linkRight.anchor->link_fraction = 0.75;
+    const auto linkConflict = mergeAnnotation(linkBase, linkLeft, linkRight);
+    require(linkConflict && linkConflict->conflicting_fields == QStringList{QStringLiteral("placement")},
+        "concurrent attachment point changes conflict atomically");
     left = baseline;
     right = baseline;
     left.style.text_size = MapAnnotationTextSize::Small;

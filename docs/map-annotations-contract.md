@@ -43,9 +43,11 @@ The A2 implementation adds types under `include/aowis/model/map/`, not under
 | | `entity_type: QString` | Stable canonical MODEL entity type key; never inferred from UUID or UI text |
 | | `offset_east_m: double` | Finite signed horizontal offset from the anchor point, in metres |
 | | `offset_north_m: double` | Finite signed vertical-on-map (northing) offset from the anchor point, in metres |
+| | `link_fraction: optional<double>` | Required for links, forbidden for point entities; finite fraction of the from-to geographic polyline length in [0,1] |
 | `MapAnnotationStyle` | `text_size: MapAnnotationTextSize` | `Small`, `Normal`, `Large`; defaults to `Normal` |
 | | `show_background: bool` | Optional contrast panel; defaults to false |
-| | `visible: bool` | Per-annotation visibility; defaults to true |
+| | `visible: bool` | Existing monitor visibility flag; defaults to true |
+| | `show_on_map: bool` | Master visibility on editor and monitor; defaults to true. Hidden annotations remain editable via entity Inspector |
 | `MapAnnotationLayer` | `uuid: QUuid` | Stable UUIDv7 for the independently owned layer |
 | | `domain: MapAnnotationDomain` | Initial accepted values `Distribution`, `Drainage`; new domains extend this explicit enum |
 | | `owner_network_uuid: optional<QUuid>` | Network ownership when a domain has a persisted engineering network |
@@ -93,19 +95,22 @@ model records can be shared by immutable snapshots and branches.
 
 ## Anchoring, positioning and lifecycle
 
-**Initial supported attached targets:** MODEL exposes the canonical
-`mapAnnotationAnchorTargetDomain(entityType)` registry for point-position
-entity kinds. DVMDB uses it to verify the declared domain before independently
-resolving target UUID, same-network membership and WGS84 position. Currently
-this registry contains point-position distribution assets
-(`HydraulicNodeJunction`, `HydraulicNodeReservoir`, `HydraulicNodeTank`,
-`HydraulicDemandPoint`) within the layer's owning network. The target registry
-can grow to Drainage and other position-resolvable types without changing the
-anchor data shape. Pipes/pumps/valves have line geometry rather than an
-unambiguous attachment point; do not pretend that they already have a stable
-anchor resolver. Reject unsupported target types at validation, rather than
-rendering approximate or inconsistent attachments.
-
+**Supported attachment types in MODEL:** `HydraulicNodeJunction`,
+`HydraulicNodeReservoir`, `HydraulicNodeTank`, `HydraulicDemandPoint`,
+`HydraulicLinkPipe`, `HydraulicLinkPump`, `HydraulicLinkValve`. The canonical
+`mapAnnotationAnchorTargetDomain()` and `mapAnnotationAnchorIsLink()` registry
+identifies the domain and whether `link_fraction` is required. The server
+must verify target existence, type and same-network ownership. GUI and
+server integration for link targets must be completed before creating them.
+For links, the anchor is the point at the stored fraction of cumulative WGS84
+geographic polyline length, using endpoints and intermediate vertices in
+from-to order. Zero-length geometry resolves to the from-node; reversing a
+link maps f to 1-f; splitting remaps to the appropriate child and fraction
+in the same transaction. The text offset is independent of the anchor point.
+The map connector is derived from both resolved positions, not persisted as
+separate geometry. The master visibility flag hides the note on both maps,
+without removing the note or changing its attachment. Monitor visibility is
+an additional filter.
 - A free annotation renders at `position_wgs84`.
 - An attached annotation renders at the target's current WGS84 position plus
   its signed east/north metre offsets. For attached annotations,
@@ -120,7 +125,8 @@ rendering approximate or inconsistent attachments.
   implementation in MODEL or introduce a dependency from DVMDB on the GUI or
   renderer. Both GUI/Render and server-side atomic edits must call the same
   independently buildable geographic core.
-- Dragging an attached annotation updates its offsets in **one** logical edit;
+- Dragging an attached annotation updates its offsets and last explicit WGS84
+  coordinates in **one** logical edit, without moving the attachment point;
   dragging a free annotation updates `position_wgs84` in one logical edit.
   Attaching computes the offset that preserves its displayed position;
   explicitly detaching sets `position_wgs84` to the current resolved position.

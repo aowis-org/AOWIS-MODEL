@@ -144,6 +144,7 @@ void check(Rules &rules, const QString &path, const MapAnnotationAnchor &value)
 {
     rules.finite(field(path, "offset_east_m"), value.offset_east_m);
     rules.finite(field(path, "offset_north_m"), value.offset_north_m);
+    rules.between(field(path, "link_fraction"), value.link_fraction, 0.0, 1.0);
 }
 void check(Rules &rules, const QString &path, const MapAnnotation &value)
 {
