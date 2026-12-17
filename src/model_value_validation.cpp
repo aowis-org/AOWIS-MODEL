@@ -146,9 +146,15 @@ void check(Rules &rules, const QString &path, const MapAnnotationAnchor &value)
     rules.finite(field(path, "offset_north_m"), value.offset_north_m);
     rules.between(field(path, "link_fraction"), value.link_fraction, 0.0, 1.0);
 }
+void check(Rules &rules, const QString &path, const MapAnnotationStyle &value)
+{
+    rules.between(field(path, "height_above_ground_m"),
+                  value.height_above_ground_m, 0.0, mapAnnotationMaximumHeightM);
+}
 void check(Rules &rules, const QString &path, const MapAnnotation &value)
 {
     check(rules, field(path, "position_wgs84"), value.position_wgs84);
+    check(rules, field(path, "style"), value.style);
     if (value.anchor)
         check(rules, field(path, "anchor"), *value.anchor);
 }

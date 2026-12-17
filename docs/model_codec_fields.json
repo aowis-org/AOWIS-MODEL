@@ -1415,6 +1415,10 @@
     [
       "bool",
       "show_on_map"
+    ],
+    [
+      "double",
+      "height_above_ground_m"
     ]
   ],
   "MultiSpeciesConstant": [

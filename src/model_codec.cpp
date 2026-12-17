@@ -27,6 +27,8 @@ constexpr quint32 codec_format = 2;
 // Only annotation payloads using the new placement/visibility fields need v3.
 // Keep all existing v2 canonical images (including their content hashes).
 constexpr quint32 annotation_extended_format = 3;
+// Only positive flag heights need v4. Keep v2/v3 images and hashes unchanged.
+constexpr quint32 annotation_height_format = 4;
 constexpr quint32 maximum_list_length = 1000000;
 
 void writeStruct(QDataStream &stream, const MapAnnotation &value);
@@ -360,6 +362,18 @@ template<typename T> constexpr bool hasAnnotationExtension =
     std::is_same_v<T, MapAnnotation> || std::is_same_v<T, MapAnnotationAnchor> ||
     std::is_same_v<T, MapAnnotationStyle>;
 
+template<typename T> constexpr bool hasAnnotationHeight =
+    std::is_same_v<T, MapAnnotation> || std::is_same_v<T, MapAnnotationStyle>;
+
+bool needsAnnotationHeight(const MapAnnotationStyle &value)
+{
+    return value.height_above_ground_m != 0.0;
+}
+bool needsAnnotationHeight(const MapAnnotation &value)
+{
+    return needsAnnotationHeight(value.style);
+}
+
 bool needsAnnotationExtension(const MapAnnotationAnchor &value)
 {
     return value.link_fraction.has_value();
@@ -372,6 +386,14 @@ bool needsAnnotationExtension(const MapAnnotation &value)
 {
     return needsAnnotationExtension(value.style) ||
            (value.anchor && needsAnnotationExtension(*value.anchor));
+}
+
+template<typename T> quint32 annotationFormat(const T &value)
+{
+    if constexpr (hasAnnotationHeight<T>)
+        if (needsAnnotationHeight(value))
+            return annotation_height_format;
+    return needsAnnotationExtension(value) ? annotation_extended_format : codec_format;
 }
 
 // v2 layouts are deliberately frozen. In particular, do not append fields to
@@ -403,6 +425,7 @@ void readAnnotationV2(QDataStream &stream, MapAnnotationStyle &value)
     readValue(stream, value.show_background);
     readValue(stream, value.visible);
     value.show_on_map = true;
+    value.height_above_ground_m = 0.0;
 }
 void writeAnnotationV2(QDataStream &stream, const MapAnnotation &value)
 {
@@ -435,6 +458,43 @@ void readAnnotationV2(QDataStream &stream, MapAnnotation &value)
     readAnnotationV2(stream, value.style);
 }
 
+// v3 nested anchor includes its fraction, but the style is still the
+// four-field v3 style. Height never changes previous canonical bytes.
+void writeAnnotationV3(QDataStream &stream, const MapAnnotationAnchor &value)
+{
+    writeStruct(stream, value);
+}
+void readAnnotationV3(QDataStream &stream, MapAnnotationAnchor &value)
+{
+    readStruct(stream, value);
+}
+void writeAnnotationV3(QDataStream &stream, const MapAnnotationStyle &value)
+{
+    writeAnnotationV2(stream, value);
+    writeValue(stream, value.show_on_map);
+}
+void readAnnotationV3(QDataStream &stream, MapAnnotationStyle &value)
+{
+    readAnnotationV2(stream, value);
+    readValue(stream, value.show_on_map);
+}
+void writeAnnotationV3(QDataStream &stream, const MapAnnotation &value)
+{
+    writeValue(stream, value.uuid);
+    writeValue(stream, value.text);
+    writeValue(stream, value.position_wgs84);
+    writeValue(stream, value.anchor);
+    writeAnnotationV3(stream, value.style);
+}
+void readAnnotationV3(QDataStream &stream, MapAnnotation &value)
+{
+    readValue(stream, value.uuid);
+    readValue(stream, value.text);
+    readValue(stream, value.position_wgs84);
+    readValue(stream, value.anchor);
+    readAnnotationV3(stream, value.style);
+}
+
 template<typename T> QByteArray encodeTyped(const T &value, const QString &type_name)
 {
     QByteArray bytes;
@@ -444,12 +504,14 @@ template<typename T> QByteArray encodeTyped(const T &value, const QString &type_
     stream.setFloatingPointPrecision(QDataStream::DoublePrecision);
     if constexpr (hasAnnotationExtension<T>)
     {
-        const bool extended = needsAnnotationExtension(value);
-        stream << codec_magic << (extended ? annotation_extended_format : codec_format) << type_name;
-        if (extended)
-            writeStruct(stream, value);
-        else
+        const quint32 format = annotationFormat(value);
+        stream << codec_magic << format << type_name;
+        if (format == codec_format)
             writeAnnotationV2(stream, value);
+        else if (format == annotation_extended_format)
+            writeAnnotationV3(stream, value);
+        else
+            writeStruct(stream, value);
     }
     else
     {
@@ -478,7 +540,8 @@ template<typename T> std::optional<T> decodeTyped(const QByteArray &bytes,
     QString stored_type;
     stream >> magic >> format >> stored_type;
     if (stream.status() != QDataStream::Ok || magic != codec_magic ||
-        (format != codec_format && !(hasAnnotationExtension<T> && format == annotation_extended_format)) ||
+        (format != codec_format && !(hasAnnotationExtension<T> && format == annotation_extended_format)
+            && !(hasAnnotationHeight<T> && format == annotation_height_format)) ||
         stored_type != type_name)
     {
         if (error) *error = QStringLiteral("Invalid model type or unsupported codec format");
@@ -489,13 +552,13 @@ template<typename T> std::optional<T> decodeTyped(const QByteArray &bytes,
     {
         if (format == codec_format)
             readAnnotationV2(stream, value);
+        else if (format == annotation_extended_format)
+            readAnnotationV3(stream, value);
         else
-        {
             readStruct(stream, value);
-            // Exactly one canonical encoding per value: defaults use v2.
-            if (stream.status() == QDataStream::Ok && !needsAnnotationExtension(value))
-                stream.setStatus(QDataStream::ReadCorruptData);
-        }
+        // Exactly one canonical format per value.
+        if (stream.status() == QDataStream::Ok && annotationFormat(value) != format)
+            stream.setStatus(QDataStream::ReadCorruptData);
     }
     else
         readStruct(stream, value);
@@ -557,6 +620,7 @@ void writeStruct(QDataStream &stream, const MapAnnotationStyle &value)
     writeValue(stream, value.show_background);
     writeValue(stream, value.visible);
     writeValue(stream, value.show_on_map);
+    writeValue(stream, value.height_above_ground_m);
 }
 void readStruct(QDataStream &stream, MapAnnotationStyle &value)
 {
@@ -564,6 +628,7 @@ void readStruct(QDataStream &stream, MapAnnotationStyle &value)
     readValue(stream, value.show_background);
     readValue(stream, value.visible);
     readValue(stream, value.show_on_map);
+    readValue(stream, value.height_above_ground_m);
 }
 
 void writeStruct(QDataStream &stream, const CoordinateWGS84 &value)
@@ -2765,6 +2830,9 @@ template<> std::optional<ModelFieldMerge> mergeFieldsForType<MapAnnotation>(
         &MapAnnotationStyle::visible, "style.visible", result.conflicting_fields, field_choices);
     chooseMergeField(baseline->style, left->style, right->style, merged.style,
         &MapAnnotationStyle::show_on_map, "style.show_on_map", result.conflicting_fields, field_choices);
+    chooseMergeField(baseline->style, left->style, right->style, merged.style,
+        &MapAnnotationStyle::height_above_ground_m, "style.height_above_ground_m",
+        result.conflicting_fields, field_choices);
     if (result.conflicting_fields.isEmpty())
     {
         result.content = ModelCodec<MapAnnotation>::encode(merged);

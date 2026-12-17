@@ -21,6 +21,12 @@ are rejected. This preserves existing revision payload hashes and journal
 before-images. Older consumers cannot decode format 3; rebuild all consumers
 with matching MODEL before using these features.
 
+Positive annotation flag heights use **format 4 only for** `MapAnnotation`
+and `MapAnnotationStyle`. The v4 payload appends the height (double, metres)
+to the v3 style layout. The v2 and v3 readers default height to zero, and
+zero-height records retain their exact prior canonical format and hashes.
+All consumers must be rebuilt with the same MODEL sources.
+
 The canonical entity payload uses deterministic binary `QDataStream` fields,
 not ZIP-compressed JSON. Small logical editing transactions are kept as
 uncompressed, bounded binary frames with integrity checks. Use compression on

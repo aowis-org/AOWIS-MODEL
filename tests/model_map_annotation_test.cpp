@@ -79,6 +79,36 @@ int main()
     QByteArray noncanonical = hiddenBytes;
     noncanonical[noncanonical.size() - 1] = char(1); // defaults must use v2
     if (ModelCodec<MapAnnotation>::decode(noncanonical)) return EXIT_FAILURE;
+    // A positive height adds just the final double to the frozen v3 layout.
+    annotation.style.height_above_ground_m = 15.5;
+    QByteArray raisedBytes = hiddenBytes;
+    raisedBytes[7] = char(4);
+    {
+        QDataStream out(&raisedBytes, QIODevice::WriteOnly | QIODevice::Append);
+        out.setVersion(QDataStream::Qt_6_0);
+        out << 15.5;
+    }
+    const auto raised = ModelCodec<MapAnnotation>::decode(raisedBytes);
+    if (!raised || raised->style.height_above_ground_m != 15.5 ||
+        raised->position_wgs84.altitude_m != 42.0 ||
+        ModelCodec<MapAnnotation>::encode(annotation) != raisedBytes ||
+        hidden->style.height_above_ground_m != 0.0 ||
+        decoded->style.height_above_ground_m != 0.0)
+        return EXIT_FAILURE;
+    QByteArray redundant = raisedBytes;
+    for (qsizetype i = redundant.size() - 8; i < redundant.size(); ++i)
+        redundant[i] = char(0);
+    if (ModelCodec<MapAnnotation>::decode(redundant)) return EXIT_FAILURE;
+    for (double invalid : {-1.0, aowis::model::mapAnnotationMaximumHeightM + 1.0,
+                           std::numeric_limits<double>::quiet_NaN(),
+                           std::numeric_limits<double>::infinity()})
+    {
+        annotation.style.height_above_ground_m = invalid;
+        if (!refuses(annotation) || !ModelCodec<MapAnnotationStyle>::encode(annotation.style).isEmpty())
+            return EXIT_FAILURE;
+    }
+    annotation.style.height_above_ground_m = 0.0;
+    if (ModelCodec<MapAnnotation>::encode(annotation) != hiddenBytes) return EXIT_FAILURE;
     annotation.style.show_on_map = true;
     if (ModelCodec<MapAnnotation>::encode(annotation) != legacy) return EXIT_FAILURE;
 
@@ -307,6 +337,13 @@ int main()
     const auto hiddenStyle = ModelCodec<MapAnnotationStyle>::decode(hiddenStyleBytes);
     if (hiddenStyleBytes.isEmpty() || !hiddenStyle || hiddenStyle->show_on_map ||
         ModelCodec<MapAnnotationStyle>::encode(*hiddenStyle) != hiddenStyleBytes)
+        return EXIT_FAILURE;
+    style.height_above_ground_m = 250.25;
+    const auto raisedStyleBytes = ModelCodec<MapAnnotationStyle>::encode(style);
+    const auto raisedStyle = ModelCodec<MapAnnotationStyle>::decode(raisedStyleBytes);
+    if (raisedStyleBytes.isEmpty() || raisedStyleBytes.at(7) != 4 ||
+        !raisedStyle || raisedStyle->height_above_ground_m != 250.25 ||
+        ModelCodec<MapAnnotationStyle>::encode(*raisedStyle) != raisedStyleBytes)
         return EXIT_FAILURE;
     style.text_size = static_cast<MapAnnotationTextSize>(900);
     if (aowis::model::validateMapAnnotationStyle(style).valid() ||

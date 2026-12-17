@@ -48,6 +48,7 @@ The A2 implementation adds types under `include/aowis/model/map/`, not under
 | | `show_background: bool` | Optional contrast panel; defaults to false |
 | | `visible: bool` | Existing monitor visibility flag; defaults to true |
 | | `show_on_map: bool` | Master visibility on editor and monitor; defaults to true. Hidden annotations remain editable via entity Inspector |
+| | `height_above_ground_m: double` | 3D flag height above local terrain in metres; finite [0,10000], defaults to 0; independent of geographic position, attachment and hydraulic elevation |
 | `MapAnnotationLayer` | `uuid: QUuid` | Stable UUIDv7 for the independently owned layer |
 | | `domain: MapAnnotationDomain` | Initial accepted values `Distribution`, `Drainage`; new domains extend this explicit enum |
 | | `owner_network_uuid: optional<QUuid>` | Network ownership when a domain has a persisted engineering network |

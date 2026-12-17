@@ -99,10 +99,25 @@ int main()
     MapAnnotation linkRight = linkBase;
     linkLeft.anchor->link_fraction = 0.5;
     linkRight.style.show_on_map = false;
+    linkRight.style.height_above_ground_m = 16.25;
     const auto linkMerge = mergeAnnotation(linkBase, linkLeft, linkRight);
     const auto linkMerged = linkMerge ? ModelCodec<MapAnnotation>::decode(linkMerge->content) : std::nullopt;
     require(linkMerged && linkMerged->anchor && linkMerged->anchor->link_fraction == 0.5 &&
-        !linkMerged->style.show_on_map, "link placement merges independently of visibility");
+        !linkMerged->style.show_on_map && linkMerged->style.height_above_ground_m == 16.25,
+        "link placement merges independently of visibility and flag height");
+    MapAnnotation highLeft = linkBase, highRight = linkBase;
+    highLeft.style.height_above_ground_m = 2.5;
+    highRight.style.height_above_ground_m = 12.0;
+    const auto heightConflict = mergeAnnotation(linkBase, highLeft, highRight);
+    require(heightConflict && heightConflict->conflicting_fields ==
+        QStringList{QStringLiteral("style.height_above_ground_m")}, "height conflict has precise field");
+    const auto resolvedHeight = mergeAnnotation(linkBase, highLeft, highRight,
+        {{QStringLiteral("style.height_above_ground_m"), true}});
+    const auto heightValue = resolvedHeight ? ModelCodec<MapAnnotation>::decode(resolvedHeight->content)
+                                           : std::nullopt;
+    require(heightValue && heightValue->style.height_above_ground_m == 12.0 &&
+        heightValue->anchor && heightValue->anchor->link_fraction == 0.25,
+        "height conflict resolution does not move attachment");
     linkRight.anchor->link_fraction = 0.75;
     const auto linkConflict = mergeAnnotation(linkBase, linkLeft, linkRight);
     require(linkConflict && linkConflict->conflicting_fields == QStringList{QStringLiteral("placement")},

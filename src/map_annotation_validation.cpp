@@ -109,6 +109,10 @@ void validateText(const QString &text, const QString &path, ModelValidationRepor
 void validateStyle(const MapAnnotationStyle &value, const QString &prefix,
                    ModelValidationReport &report)
 {
+    if (!std::isfinite(value.height_above_ground_m) || value.height_above_ground_m < 0.0 ||
+        value.height_above_ground_m > mapAnnotationMaximumHeightM)
+        issue(report, prefix + QStringLiteral(".height_above_ground_m"),
+              QStringLiteral("must be a finite height between 0 and 10000 metres"));
     switch (value.text_size)
     {
     case MapAnnotationTextSize::Small:

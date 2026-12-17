@@ -42,6 +42,9 @@ struct MapAnnotationStyle
     bool visible = true;
     // Master map visibility: false keeps the note accessible in the inspector.
     bool show_on_map = true;
+    // 3D presentation: metres above the terrain at the annotation's own
+    // resolved position, not an absolute WGS84 or hydraulic elevation.
+    double height_above_ground_m = 0.0;
 };
 
 struct MapAnnotation
@@ -67,6 +70,7 @@ struct MapAnnotationLayer
 // image; membership is DVMDB-owned, never embedded in that image.
 namespace aowis::model
 {
+inline constexpr double mapAnnotationMaximumHeightM = 10000.0;
 inline constexpr const char *mapAnnotationEditType = "map.annotation";
 inline constexpr const char *mapAnnotationLayerRootEditType = "MapAnnotationLayerRoot";
 
