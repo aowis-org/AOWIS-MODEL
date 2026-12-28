@@ -1,0 +1,44 @@
+<noinclude>Generated from standard/quantities.yaml in AOWIS-MODEL. Do not edit this page.</noinclude>
+{| class="wikitable"
+! Measurement Quantity Identifier !! Definition !! UCUM Identifier !! AOWIS Identifier Suffix !! AOWIS Model / EPANET Mapping
+|-
+| <code>hazen_williams_roughness_coefficient</code> || Hazen-Williams pipe roughness coefficient || <code>1</code> || none || EPANET Hazen-Williams roughness
+|-
+| <code>chezy_manning_roughness_coefficient</code> || Chezy-Manning pipe roughness coefficient || <code>1</code> || none || EPANET Chezy-Manning roughness
+|-
+| <code>minor_loss_coefficient</code> || Coefficient representing local hydraulic losses || <code>1</code> || none || Pipe and valve minor loss; TCV setting
+|-
+| <code>darcy_weisbach_friction_factor</code> || Darcy-Weisbach friction factor || <code>1</code> || none || Pipe simulation result
+|-
+| <code>pump_speed_ratio</code> || Pump rotational speed relative to nominal or reference speed || <code>1</code> || none || Pump setting, result, pattern, control, and rule values
+|-
+| <code>pattern_multiplier</code> || Factor applied by a hydraulic or energy pattern || <code>1</code> || none || EPANET pattern factor
+|-
+| <code>demand_multiplier</code> || Global factor applied to base demands || <code>1</code> || none || EPANET demand multiplier
+|-
+| <code>pressure_exponent</code> || Exponent used by the pressure-driven demand relation || <code>1</code> || none || EPANET pressure exponent
+|-
+| <code>emitter_exponent</code> || Exponent used by the emitter pressure-flow relation || <code>1</code> || none || EPANET emitter exponent
+|-
+| <code>reaction_order</code> || Order of a bulk, wall, or tank reaction equation || <code>1</code> || none || EPANET reaction order
+|-
+| <code>specific_gravity</code> || Fluid density relative to a defined reference density || <code>1</code> || none || EPANET specific gravity
+|-
+| <code>relative_viscosity</code> || Kinematic viscosity relative to the solver reference || <code>1</code> || none || EPANET relative viscosity
+|-
+| <code>relative_diffusivity</code> || Molecular diffusivity relative to a defined solver reference diffusivity || <code>1</code> || none || EPANET and EPANET-MSX relative diffusivity representations
+|-
+| <code>peclet_number</code> || Ratio characterizing advective transport relative to diffusive or dispersive transport || <code>1</code> || none || Multi-species dispersion; includes solver thresholds based on the Peclet number
+|-
+| <code>mixing_fraction</code> || Fraction of tank volume assigned to the applicable mixing zone || <code>1</code> || none || EPANET tank mixing fraction
+|-
+| <code>hydraulic_accuracy</code> || Relative hydraulic convergence criterion || <code>1</code> || none || EPANET hydraulic accuracy
+|-
+| <code>hydraulic_damping_limit</code> || Relative threshold controlling solver damping or status checks || <code>1</code> || none || EPANET damping limit
+|-
+| <code>relative_error</code> || Relative numerical error || <code>1</code> || none || Hydraulic and water-quality numerical error, tolerance, and simulation statistics
+|-
+| <code>flow_balance_ratio</code> || Ratio of total outflow to total inflow || <code>1</code> || none || EPANET flow-balance reporting
+|-
+| <code>quality_mass_balance_ratio</code> || Water-quality mass-conservation ratio || <code>1</code> || none || EPANET and multi-species quality mass-balance reporting
+|}

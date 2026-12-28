@@ -15,7 +15,7 @@ Both must evolve together. A conflict between the wiki specification and the C++
 Relevant measurement specifications:
 
 - [Measurement: Units](https://aowis.org/index.php/Measurement:Units)
-- [Measurement: Unit Identifiers](https://aowis.org/index.php/Measurement:Unit_Identifiers)
+- [Measurement: Canonical Units](https://aowis.org/index.php/Measurement:Canonical_Units)
 - [Unified Code for Units of Measure (UCUM)](https://ucum.org)
 
 ## Measurement and Unit Policy
@@ -32,6 +32,8 @@ AOWIS uses canonical SI-based engineering units.
 
 The canonical units and quantity identifiers are defined by the AOWIS measurement specification and must remain consistent with the fields in this repository.
 
+The requirements and quantities are maintained in [`standard/`](standard/README.md). `tools/generate_standard.py` generates `canonical_registry.h`, the wiki tables and JSON files from there.
+
 ## Repository Structure
 
 ```text
@@ -44,6 +46,8 @@ include/aowis/model/
 ├── project.h          Project metadata and lifecycle state
 └── revision.h         Project revision metadata and lifecycle state
 ```
+
+`standard/` holds the source of the AOWIS measurement standard.
 
 The public headers under `include/aowis/model` form the consumable model API.
 
@@ -177,7 +181,7 @@ Changes to the wiki specification that affect the concrete data model should be 
 
 ## License
 
-Licensed under the Apache License 2.0. See [LICENSE](LICENSE).
+Licensed under the Apache License 2.0. See [LICENSE](LICENSE). The requirement texts in `standard/` are licensed under CC BY 4.0. See [standard/LICENSE.md](standard/LICENSE.md).
 
 ## Source ZIPs and development patches
 

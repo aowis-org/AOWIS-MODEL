@@ -1,0 +1,8 @@
+<noinclude>Generated from standard/quantities.yaml in AOWIS-MODEL. Do not edit this page.</noinclude>
+{| class="wikitable"
+! Measurement Quantity Identifier !! Definition !! Canonical Unit !! UCUM Identifier !! AOWIS Identifier Suffix !! AOWIS Model / EPANET Mapping
+|-
+| <code>area</code> || Two-dimensional spatial extent || square metre (m²) || <code>m2</code> || <code>m2</code> || Tank cross-sectional area and other geometric areas
+|-
+| <code>volume</code> || Three-dimensional spatial extent or storage capacity || cubic metre (m³) || <code>m3</code> || <code>m3</code> || Tank volume
+|}

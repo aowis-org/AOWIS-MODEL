@@ -1,0 +1,10 @@
+<noinclude>Generated from standard/requirements.yaml in AOWIS-MODEL. Do not edit this page.</noinclude>
+<pre>
+REQ-MEAS-UI-001: User interfaces MUST clearly indicate the unit associated with every displayed or entered numerical value representing a measurement quantity.
+
+REQ-MEAS-UI-002: User interfaces MAY display measurement values in supported non-canonical units.
+
+REQ-MEAS-UI-003: User interfaces accepting values in non-canonical units MUST convert the entered value to its canonical unit before it enters the AOWIS domain model.
+
+REQ-MEAS-UI-004: Rounding performed for presentation MUST NOT modify the underlying canonical value.
+</pre>

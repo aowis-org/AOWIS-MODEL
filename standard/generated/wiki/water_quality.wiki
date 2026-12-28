@@ -1,0 +1,18 @@
+<noinclude>Generated from standard/quantities.yaml in AOWIS-MODEL. Do not edit this page.</noinclude>
+{| class="wikitable"
+! Measurement Quantity Identifier !! Definition !! Canonical Unit !! UCUM Identifier !! AOWIS Identifier Suffix !! AOWIS Model / EPANET Mapping
+|-
+| <code>chemical_mass_concentration</code> || Mass concentration of a chemical substance in water || milligram per litre (mg/L) || <code>mg/L</code> || <code>mg_per_l</code> || EPANET chemical quality; multi-species bulk species using a mass basis
+|-
+| <code>chemical_amount_concentration</code> || Amount-of-substance concentration of a chemical substance in water || millimole per litre (mmol/L) || <code>mmol/L</code> || <code>mmol_per_l</code> || Multi-species bulk species using an amount-of-substance basis
+|-
+| <code>chemical_surface_mass_density</code> || Mass of a chemical species associated with a surface per unit surface area || milligram per square metre (mg/m²) || <code>mg/m2</code> || <code>mg_per_m2</code> || Multi-species wall species using a mass basis
+|-
+| <code>chemical_surface_amount_density</code> || Amount of a chemical species associated with a surface per unit surface area || millimole per square metre (mmol/m²) || <code>mmol/m2</code> || <code>mmol_per_m2</code> || Multi-species wall species using an amount-of-substance basis
+|-
+| <code>chemical_mass_flow_rate</code> || Chemical mass introduced into or transported through the system per unit time || milligram per minute (mg/min) || <code>mg/min</code> || <code>mg_per_min</code> || EPANET mass-booster source strength; multi-species MASS source using a mass basis
+|-
+| <code>chemical_amount_flow_rate</code> || Amount of chemical substance introduced into or transported through the system per unit time || millimole per minute (mmol/min) || <code>mmol/min</code> || <code>mmol_per_min</code> || Multi-species MASS source using an amount-of-substance basis
+|-
+| <code>water_age</code> || Time elapsed since water entered the modelled distribution system || hour (h) || <code>h</code> || <code>h</code> || EPANET water-age analysis
+|}

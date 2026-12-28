@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "license": "CC-BY-4.0",
+  "attribution": "AOWIS, https://aowis.org",
+  "groups": [
+    {
+      "id": "REQ-MEAS",
+      "subject": "Measurement and unit requirements",
+      "wiki_page": "Measurement:Units"
+    },
+    {
+      "id": "REQ-MEAS-UI",
+      "subject": "Presentation and user-interface handling of units",
+      "wiki_page": "Measurement:Units"
+    },
+    {
+      "id": "REQ-MEAS-UNI",
+      "subject": "Canonical units",
+      "wiki_page": "Measurement:Canonical Units"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-MEAS-001",
+      "group": "REQ-MEAS",
+      "levels": [
+        "MUST"
+      ],
+      "text": "All authoritative numerical values representing measurement quantities within the AOWIS domain model MUST be represented using the canonical unit defined for the measurement quantity."
+    },
+    {
+      "id": "REQ-MEAS-002",
+      "group": "REQ-MEAS",
+      "levels": [
+        "MUST"
+      ],
+      "text": "Each fixed or resolved measurement quantity MUST be assigned exactly one canonical unit."
+    },
+    {
+      "id": "REQ-MEAS-003",
+      "group": "REQ-MEAS",
+      "levels": [
+        "MUST"
+      ],
+      "text": "Measurement quantities with different meanings MUST remain distinct even when they use the same canonical unit."
+    },
+    {
+      "id": "REQ-MEAS-004",
+      "group": "REQ-MEAS",
+      "levels": [
+        "MUST"
+      ],
+      "text": "Physical unit identifiers MUST conform to UCUM."
+    },
+    {
+      "id": "REQ-MEAS-005",
+      "group": "REQ-MEAS",
+      "levels": [],
+      "text": "The measurement quantity identifier defines what is measured, while the unit identifier defines the unit in which it is expressed."
+    },
+    {
+      "id": "REQ-MEAS-006",
+      "group": "REQ-MEAS",
+      "levels": [
+        "MUST",
+        "MAY"
+      ],
+      "text": "Dimensionless physical measurement quantities MUST use the UCUM unit identifier \"1\". A fixed-schema field with canonical unit \"1\" MAY omit a unit suffix when its field name unambiguously identifies the quantity."
+    },
+    {
+      "id": "REQ-MEAS-007",
+      "group": "REQ-MEAS",
+      "levels": [
+        "MUST NOT"
+      ],
+      "text": "Numeric values that are not measurement quantities MUST NOT be assigned measurement units solely because they are numeric."
+    },
+    {
+      "id": "REQ-MEAS-008",
+      "group": "REQ-MEAS",
+      "levels": [
+        "MUST"
+      ],
+      "text": "A value whose measurement quantity depends on another field, enum, object type, equation, or operating mode MUST be represented using quantity-specific fields or a discriminated structure that identifies the resolved quantity."
+    },
+    {
+      "id": "REQ-MEAS-009",
+      "group": "REQ-MEAS",
+      "levels": [
+        "MUST",
+        "MUST NOT"
+      ],
+      "text": "An equation coefficient whose dimensions depend on configurable equation parameters MUST retain the parameters required to determine its dimensional meaning and MUST NOT be represented using a misleading fixed unit."
+    },
+    {
+      "id": "REQ-MEAS-010",
+      "group": "REQ-MEAS",
+      "levels": [
+        "MUST",
+        "MAY"
+      ],
+      "text": "Values entering the AOWIS domain model in non-canonical units MUST be converted to their defined canonical units at the applicable system boundary. Values leaving AOWIS MAY be converted to the representation required by the receiving system or interface."
+    },
+    {
+      "id": "REQ-MEAS-011",
+      "group": "REQ-MEAS",
+      "levels": [
+        "MUST NOT"
+      ],
+      "text": "Conversion artifacts, rounding errors, and precision loss introduced by an implementation MUST NOT exceed the documented precision of the measurement."
+    },
+    {
+      "id": "REQ-MEAS-012",
+      "group": "REQ-MEAS",
+      "levels": [
+        "MUST"
+      ],
+      "text": "A retained non-canonical source representation MUST be clearly distinguished from the authoritative canonical value."
+    },
+    {
+      "id": "REQ-MEAS-013",
+      "group": "REQ-MEAS",
+      "levels": [
+        "MUST"
+      ],
+      "text": "Monetary values that depend on a currency MUST identify that currency using its ISO 4217 alphabetic code or by reference to a configured currency carrying that code."
+    },
+    {
+      "id": "REQ-MEAS-UI-001",
+      "group": "REQ-MEAS-UI",
+      "levels": [
+        "MUST"
+      ],
+      "text": "User interfaces MUST clearly indicate the unit associated with every displayed or entered numerical value representing a measurement quantity."
+    },
+    {
+      "id": "REQ-MEAS-UI-002",
+      "group": "REQ-MEAS-UI",
+      "levels": [
+        "MAY"
+      ],
+      "text": "User interfaces MAY display measurement values in supported non-canonical units."
+    },
+    {
+      "id": "REQ-MEAS-UI-003",
+      "group": "REQ-MEAS-UI",
+      "levels": [
+        "MUST"
+      ],
+      "text": "User interfaces accepting values in non-canonical units MUST convert the entered value to its canonical unit before it enters the AOWIS domain model."
+    },
+    {
+      "id": "REQ-MEAS-UI-004",
+      "group": "REQ-MEAS-UI",
+      "levels": [
+        "MUST NOT"
+      ],
+      "text": "Rounding performed for presentation MUST NOT modify the underlying canonical value."
+    }
+  ]
+}

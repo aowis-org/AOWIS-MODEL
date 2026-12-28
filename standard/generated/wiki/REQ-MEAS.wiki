@@ -1,0 +1,28 @@
+<noinclude>Generated from standard/requirements.yaml in AOWIS-MODEL. Do not edit this page.</noinclude>
+<pre>
+REQ-MEAS-001: All authoritative numerical values representing measurement quantities within the AOWIS domain model MUST be represented using the canonical unit defined for the measurement quantity.
+
+REQ-MEAS-002: Each fixed or resolved measurement quantity MUST be assigned exactly one canonical unit.
+
+REQ-MEAS-003: Measurement quantities with different meanings MUST remain distinct even when they use the same canonical unit.
+
+REQ-MEAS-004: Physical unit identifiers MUST conform to UCUM.
+
+REQ-MEAS-005: The measurement quantity identifier defines what is measured, while the unit identifier defines the unit in which it is expressed.
+
+REQ-MEAS-006: Dimensionless physical measurement quantities MUST use the UCUM unit identifier "1". A fixed-schema field with canonical unit "1" MAY omit a unit suffix when its field name unambiguously identifies the quantity.
+
+REQ-MEAS-007: Numeric values that are not measurement quantities MUST NOT be assigned measurement units solely because they are numeric.
+
+REQ-MEAS-008: A value whose measurement quantity depends on another field, enum, object type, equation, or operating mode MUST be represented using quantity-specific fields or a discriminated structure that identifies the resolved quantity.
+
+REQ-MEAS-009: An equation coefficient whose dimensions depend on configurable equation parameters MUST retain the parameters required to determine its dimensional meaning and MUST NOT be represented using a misleading fixed unit.
+
+REQ-MEAS-010: Values entering the AOWIS domain model in non-canonical units MUST be converted to their defined canonical units at the applicable system boundary. Values leaving AOWIS MAY be converted to the representation required by the receiving system or interface.
+
+REQ-MEAS-011: Conversion artifacts, rounding errors, and precision loss introduced by an implementation MUST NOT exceed the documented precision of the measurement.
+
+REQ-MEAS-012: A retained non-canonical source representation MUST be clearly distinguished from the authoritative canonical value.
+
+REQ-MEAS-013: Monetary values that depend on a currency MUST identify that currency using its ISO 4217 alphabetic code or by reference to a configured currency carrying that code.
+</pre>

@@ -1,0 +1,765 @@
+{
+  "schema_version": 1,
+  "license": "Apache-2.0",
+  "categories": {
+    "length_and_distance": "Length and Distance Quantities",
+    "geographic_coordinates": "Geographic Coordinate Quantities",
+    "area_and_volume": "Area and Volume Quantities",
+    "flow_and_transport": "Flow and Transport Quantities",
+    "head_pressure_and_stress": "Hydraulic Head, Pressure, and Stress Quantities",
+    "time": "Time Quantities",
+    "dimensionless": "Hydraulic Coefficients and Other Dimensionless Quantities",
+    "percentage": "Percentage Quantities",
+    "reaction_and_leakage": "Reaction and Leakage Quantities",
+    "water_quality": "Water Quality Quantities",
+    "power_energy_and_electrical": "Power, Energy, and Electrical Quantities",
+    "precipitation_and_climate": "Precipitation and Climate Quantities",
+    "catchment_surface": "Catchment Surface Quantities",
+    "infiltration_and_soil": "Infiltration and Soil Quantities",
+    "drainage_network": "Drainage Network Quantities",
+    "weirs_and_orifices": "Weir and Orifice Quantities"
+  },
+  "quantities": [
+    {
+      "id": "length",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "length_and_distance",
+      "definition": "Linear spatial extent along an object or path",
+      "usage": "Pipe and link length",
+      "since": "0.1"
+    },
+    {
+      "id": "elevation",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "length_and_distance",
+      "definition": "Vertical height relative to an engineering or hydraulic datum",
+      "usage": "Junction, tank, reservoir, and terrain elevation",
+      "since": "0.1"
+    },
+    {
+      "id": "altitude",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "length_and_distance",
+      "definition": "Vertical position reported by a geographic positioning source",
+      "usage": "Geographic altitude; not necessarily suitable as hydraulic elevation",
+      "since": "0.1"
+    },
+    {
+      "id": "distance",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "length_and_distance",
+      "definition": "Spatial separation between positions",
+      "usage": "Derived geometric distance",
+      "since": "0.1"
+    },
+    {
+      "id": "vertical_offset",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "length_and_distance",
+      "definition": "Vertical difference between referenced elevations or heads",
+      "usage": "Elevation, tank-bottom, and reservoir-head offsets",
+      "since": "0.1"
+    },
+    {
+      "id": "link_diameter",
+      "unit": "mm",
+      "unit_name": "millimetre (mm)",
+      "suffix": "mm",
+      "category": "length_and_distance",
+      "definition": "Internal or nominal diameter of a pipe or valve",
+      "usage": "EPANET pipe and valve diameter",
+      "since": "0.1"
+    },
+    {
+      "id": "tank_diameter",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "length_and_distance",
+      "definition": "Internal diameter of a cylindrical storage tank",
+      "usage": "EPANET tank diameter",
+      "since": "0.1"
+    },
+    {
+      "id": "darcy_weisbach_roughness_height",
+      "unit": "mm",
+      "unit_name": "millimetre (mm)",
+      "suffix": "mm",
+      "category": "length_and_distance",
+      "definition": "Absolute pipe-wall roughness height used by the Darcy-Weisbach formulation",
+      "usage": "EPANET Darcy-Weisbach pipe roughness",
+      "since": "0.1"
+    },
+    {
+      "id": "area",
+      "unit": "m2",
+      "unit_name": "square metre (m²)",
+      "suffix": "m2",
+      "category": "area_and_volume",
+      "definition": "Two-dimensional spatial extent",
+      "usage": "Tank cross-sectional area and other geometric areas",
+      "since": "0.1"
+    },
+    {
+      "id": "volume",
+      "unit": "m3",
+      "unit_name": "cubic metre (m³)",
+      "suffix": "m3",
+      "category": "area_and_volume",
+      "definition": "Three-dimensional spatial extent or storage capacity",
+      "usage": "Tank volume",
+      "since": "0.1"
+    },
+    {
+      "id": "latitude",
+      "unit": "deg",
+      "unit_name": "degree (°)",
+      "suffix": "deg",
+      "category": "geographic_coordinates",
+      "definition": "Angular position north or south of the equator",
+      "usage": "WGS 84 latitude",
+      "since": "0.1"
+    },
+    {
+      "id": "longitude",
+      "unit": "deg",
+      "unit_name": "degree (°)",
+      "suffix": "deg",
+      "category": "geographic_coordinates",
+      "definition": "Angular position east or west of the prime meridian",
+      "usage": "WGS 84 longitude",
+      "since": "0.1"
+    },
+    {
+      "id": "projected_easting",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "geographic_coordinates",
+      "definition": "Eastward coordinate within a projected coordinate reference system",
+      "usage": "Projected-coordinate easting",
+      "since": "0.1"
+    },
+    {
+      "id": "projected_northing",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "geographic_coordinates",
+      "definition": "Northward coordinate within a projected coordinate reference system",
+      "usage": "Projected-coordinate northing",
+      "since": "0.1"
+    },
+    {
+      "id": "local_x",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "geographic_coordinates",
+      "definition": "X coordinate within an explicitly defined local engineering coordinate system",
+      "usage": "Local coordinates when the coordinate system is defined in metres",
+      "since": "0.1"
+    },
+    {
+      "id": "local_y",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "geographic_coordinates",
+      "definition": "Y coordinate within an explicitly defined local engineering coordinate system",
+      "usage": "Local coordinates when the coordinate system is defined in metres",
+      "since": "0.1"
+    },
+    {
+      "id": "volumetric_flow_rate",
+      "unit": "m3/h",
+      "unit_name": "cubic metre per hour (m³/h)",
+      "suffix": "m3_per_h",
+      "category": "flow_and_transport",
+      "definition": "Volume transported per unit time",
+      "usage": "Demand, link flow, leakage flow, emitter flow, and pump-curve flow",
+      "since": "0.1"
+    },
+    {
+      "id": "velocity",
+      "unit": "m/s",
+      "unit_name": "metre per second (m/s)",
+      "suffix": "m_per_s",
+      "category": "flow_and_transport",
+      "definition": "Rate of linear movement",
+      "usage": "Link flow velocity",
+      "since": "0.1"
+    },
+    {
+      "id": "molecular_diffusivity",
+      "unit": "m2/s",
+      "unit_name": "square metre per second (m²/s)",
+      "suffix": "m2_per_s",
+      "category": "flow_and_transport",
+      "definition": "Molecular diffusion coefficient of a chemical species",
+      "usage": "Physical molecular diffusivity used by the AOWIS multi-species model; backend-relative representations such as EPANET-MSX relative diffusivity are converted at the adapter boundary",
+      "since": "0.1"
+    },
+    {
+      "id": "longitudinal_dispersion_coefficient",
+      "unit": "m2/s",
+      "unit_name": "square metre per second (m²/s)",
+      "suffix": "m2_per_s",
+      "category": "flow_and_transport",
+      "definition": "Longitudinal dispersion coefficient describing axial spreading of a transported species",
+      "usage": "Multi-species longitudinal dispersion",
+      "since": "0.1"
+    },
+    {
+      "id": "hydraulic_head",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "head_pressure_and_stress",
+      "definition": "Total mechanical energy per unit weight of fluid expressed as an equivalent fluid-column height",
+      "usage": "Junction, reservoir, and tank hydraulic head",
+      "since": "0.1"
+    },
+    {
+      "id": "pressure_head",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "head_pressure_and_stress",
+      "definition": "Fluid pressure expressed as an equivalent fluid-column height",
+      "usage": "EPANET node pressure, pressure-driven demand thresholds, and pressure-control valve settings",
+      "since": "0.1"
+    },
+    {
+      "id": "water_level",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "head_pressure_and_stress",
+      "definition": "Height of a water surface relative to a defined local reference level",
+      "usage": "Initial, minimum, maximum, and simulated tank levels",
+      "since": "0.1"
+    },
+    {
+      "id": "head_gain",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "head_pressure_and_stress",
+      "definition": "Increase in hydraulic head across an energy-adding component",
+      "usage": "Pump curves and pump simulation results",
+      "since": "0.1"
+    },
+    {
+      "id": "head_loss",
+      "unit": "m",
+      "unit_name": "metre (m)",
+      "suffix": "m",
+      "category": "head_pressure_and_stress",
+      "definition": "Reduction in hydraulic head across a hydraulic component",
+      "usage": "Pipes, valves, and other energy-dissipating components",
+      "since": "0.1"
+    },
+    {
+      "id": "head_loss_gradient",
+      "unit": "m/km",
+      "unit_name": "metre per kilometre (m/km)",
+      "suffix": "m_per_km",
+      "category": "head_pressure_and_stress",
+      "definition": "Hydraulic head loss per unit pipe length",
+      "usage": "EPANET pipe head-loss reporting",
+      "since": "0.1"
+    },
+    {
+      "id": "pressure",
+      "unit": "kPa",
+      "unit_name": "kilopascal (kPa)",
+      "suffix": "kpa",
+      "category": "head_pressure_and_stress",
+      "definition": "Normal force per unit area within a fluid system",
+      "usage": "Physical pressure measurements, sensors, SCADA data, and external exchange",
+      "since": "0.1"
+    },
+    {
+      "id": "stress",
+      "unit": "MPa",
+      "unit_name": "megapascal (MPa)",
+      "suffix": "mpa",
+      "category": "head_pressure_and_stress",
+      "definition": "Internal force per unit area within a material",
+      "usage": "Structural and material analysis",
+      "since": "0.1"
+    },
+    {
+      "id": "elapsed_time",
+      "unit": "s",
+      "unit_name": "second (s)",
+      "suffix": "s",
+      "category": "time",
+      "definition": "Time elapsed from a defined simulation or process origin",
+      "usage": "Simulation elapsed time and time-based control triggers",
+      "since": "0.1"
+    },
+    {
+      "id": "duration",
+      "unit": "s",
+      "unit_name": "second (s)",
+      "suffix": "s",
+      "category": "time",
+      "definition": "Length of a time interval",
+      "usage": "Simulation duration and time steps",
+      "since": "0.1"
+    },
+    {
+      "id": "time_of_day",
+      "unit": "s",
+      "unit_name": "second (s)",
+      "suffix": "s",
+      "category": "time",
+      "definition": "Time elapsed since the start of the current day",
+      "usage": "Simulation start time and clock-time controls",
+      "since": "0.1"
+    },
+    {
+      "id": "hazen_williams_roughness_coefficient",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Hazen-Williams pipe roughness coefficient",
+      "usage": "EPANET Hazen-Williams roughness",
+      "since": "0.1"
+    },
+    {
+      "id": "chezy_manning_roughness_coefficient",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Chezy-Manning pipe roughness coefficient",
+      "usage": "EPANET Chezy-Manning roughness",
+      "since": "0.1"
+    },
+    {
+      "id": "minor_loss_coefficient",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Coefficient representing local hydraulic losses",
+      "usage": "Pipe and valve minor loss; TCV setting",
+      "since": "0.1"
+    },
+    {
+      "id": "darcy_weisbach_friction_factor",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Darcy-Weisbach friction factor",
+      "usage": "Pipe simulation result",
+      "since": "0.1"
+    },
+    {
+      "id": "pump_speed_ratio",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Pump rotational speed relative to nominal or reference speed",
+      "usage": "Pump setting, result, pattern, control, and rule values",
+      "since": "0.1"
+    },
+    {
+      "id": "pattern_multiplier",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Factor applied by a hydraulic or energy pattern",
+      "usage": "EPANET pattern factor",
+      "since": "0.1"
+    },
+    {
+      "id": "demand_multiplier",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Global factor applied to base demands",
+      "usage": "EPANET demand multiplier",
+      "since": "0.1"
+    },
+    {
+      "id": "pressure_exponent",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Exponent used by the pressure-driven demand relation",
+      "usage": "EPANET pressure exponent",
+      "since": "0.1"
+    },
+    {
+      "id": "emitter_exponent",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Exponent used by the emitter pressure-flow relation",
+      "usage": "EPANET emitter exponent",
+      "since": "0.1"
+    },
+    {
+      "id": "reaction_order",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Order of a bulk, wall, or tank reaction equation",
+      "usage": "EPANET reaction order",
+      "since": "0.1"
+    },
+    {
+      "id": "specific_gravity",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Fluid density relative to a defined reference density",
+      "usage": "EPANET specific gravity",
+      "since": "0.1"
+    },
+    {
+      "id": "relative_viscosity",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Kinematic viscosity relative to the solver reference",
+      "usage": "EPANET relative viscosity",
+      "since": "0.1"
+    },
+    {
+      "id": "relative_diffusivity",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Molecular diffusivity relative to a defined solver reference diffusivity",
+      "usage": "EPANET and EPANET-MSX relative diffusivity representations",
+      "since": "0.1"
+    },
+    {
+      "id": "peclet_number",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Ratio characterizing advective transport relative to diffusive or dispersive transport",
+      "usage": "Multi-species dispersion; includes solver thresholds based on the Peclet number",
+      "since": "0.1"
+    },
+    {
+      "id": "mixing_fraction",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Fraction of tank volume assigned to the applicable mixing zone",
+      "usage": "EPANET tank mixing fraction",
+      "since": "0.1"
+    },
+    {
+      "id": "hydraulic_accuracy",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Relative hydraulic convergence criterion",
+      "usage": "EPANET hydraulic accuracy",
+      "since": "0.1"
+    },
+    {
+      "id": "hydraulic_damping_limit",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Relative threshold controlling solver damping or status checks",
+      "usage": "EPANET damping limit",
+      "since": "0.1"
+    },
+    {
+      "id": "relative_error",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Relative numerical error",
+      "usage": "Hydraulic and water-quality numerical error, tolerance, and simulation statistics",
+      "since": "0.1"
+    },
+    {
+      "id": "flow_balance_ratio",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Ratio of total outflow to total inflow",
+      "usage": "EPANET flow-balance reporting",
+      "since": "0.1"
+    },
+    {
+      "id": "quality_mass_balance_ratio",
+      "unit": "1",
+      "suffix": "",
+      "category": "dimensionless",
+      "definition": "Water-quality mass-conservation ratio",
+      "usage": "EPANET and multi-species quality mass-balance reporting",
+      "since": "0.1"
+    },
+    {
+      "id": "efficiency",
+      "unit": "%",
+      "unit_name": "percent (%)",
+      "suffix": "percent",
+      "category": "percentage",
+      "definition": "Ratio of useful output to total input expressed as a percentage",
+      "usage": "Pump efficiency and efficiency curves",
+      "since": "0.1"
+    },
+    {
+      "id": "relative_flow",
+      "unit": "%",
+      "unit_name": "percent (%)",
+      "suffix": "percent",
+      "category": "percentage",
+      "definition": "Flow relative to a defined reference flow",
+      "usage": "Valve characteristic curves",
+      "since": "0.1"
+    },
+    {
+      "id": "valve_position",
+      "unit": "%",
+      "unit_name": "percent (%)",
+      "suffix": "percent",
+      "category": "percentage",
+      "definition": "Valve opening position relative to its operating range",
+      "usage": "Position-control valves",
+      "since": "0.1"
+    },
+    {
+      "id": "source_trace_percentage",
+      "unit": "%",
+      "unit_name": "percent (%)",
+      "suffix": "percent",
+      "category": "percentage",
+      "definition": "Proportion of water originating from a specified source node",
+      "usage": "EPANET source-trace analysis",
+      "since": "0.1"
+    },
+    {
+      "id": "operating_time_percentage",
+      "unit": "%",
+      "unit_name": "percent (%)",
+      "suffix": "percent",
+      "category": "percentage",
+      "definition": "Fraction of a reporting period during which equipment operates",
+      "usage": "Pump energy reporting",
+      "since": "0.1"
+    },
+    {
+      "id": "demand_reduction_percentage",
+      "unit": "%",
+      "unit_name": "percent (%)",
+      "suffix": "percent",
+      "category": "percentage",
+      "definition": "Reduction in delivered demand relative to requested demand",
+      "usage": "Hydraulic statistics",
+      "since": "0.1"
+    },
+    {
+      "id": "leakage_loss_percentage",
+      "unit": "%",
+      "unit_name": "percent (%)",
+      "suffix": "percent",
+      "category": "percentage",
+      "definition": "Leakage loss relative to total system inflow",
+      "usage": "Leakage statistics",
+      "since": "0.1"
+    },
+    {
+      "id": "first_order_bulk_reaction_coefficient",
+      "unit": "/d",
+      "unit_name": "per day (d⁻¹)",
+      "suffix": "per_d",
+      "category": "reaction_and_leakage",
+      "definition": "First-order reaction-rate coefficient within the bulk fluid",
+      "usage": "Global, pipe, and tank first-order bulk reactions",
+      "since": "0.1"
+    },
+    {
+      "id": "first_order_wall_reaction_coefficient",
+      "unit": "m/d",
+      "unit_name": "metre per day (m/d)",
+      "suffix": "m_per_d",
+      "category": "reaction_and_leakage",
+      "definition": "First-order reaction-rate coefficient at a pipe wall",
+      "usage": "Global and pipe first-order wall reactions",
+      "since": "0.1"
+    },
+    {
+      "id": "leak_area_per_100m_pipe_length",
+      "unit": "mm2/(100.m)",
+      "unit_name": "square millimetre per 100 metres (mm²/100 m)",
+      "suffix": "mm2_per_100m",
+      "category": "reaction_and_leakage",
+      "definition": "Effective leak area assigned per 100 metres of pipe length",
+      "usage": "EPANET 2.3 FAVAD leak area; EPANET uses 100 project length units and the adapter converts when required",
+      "source": "OWA-EPANET 2.3 release notes https://github.com/OpenWaterAnalytics/EPANET/blob/v2.3/ReleaseNotes2_3.md",
+      "since": "0.1"
+    },
+    {
+      "id": "leak_area_expansion_per_pressure_head",
+      "unit": "mm2/m",
+      "unit_name": "square millimetre per metre of pressure head (mm²/m)",
+      "suffix": "mm2_per_m_head",
+      "category": "reaction_and_leakage",
+      "definition": "Increase in effective leak area per unit pressure head",
+      "usage": "EPANET 2.3 FAVAD leak expansion",
+      "since": "0.1"
+    },
+    {
+      "id": "chemical_mass_concentration",
+      "unit": "mg/L",
+      "unit_name": "milligram per litre (mg/L)",
+      "suffix": "mg_per_l",
+      "category": "water_quality",
+      "definition": "Mass concentration of a chemical substance in water",
+      "usage": "EPANET chemical quality; multi-species bulk species using a mass basis",
+      "since": "0.1"
+    },
+    {
+      "id": "chemical_amount_concentration",
+      "unit": "mmol/L",
+      "unit_name": "millimole per litre (mmol/L)",
+      "suffix": "mmol_per_l",
+      "category": "water_quality",
+      "definition": "Amount-of-substance concentration of a chemical substance in water",
+      "usage": "Multi-species bulk species using an amount-of-substance basis",
+      "since": "0.1"
+    },
+    {
+      "id": "chemical_surface_mass_density",
+      "unit": "mg/m2",
+      "unit_name": "milligram per square metre (mg/m²)",
+      "suffix": "mg_per_m2",
+      "category": "water_quality",
+      "definition": "Mass of a chemical species associated with a surface per unit surface area",
+      "usage": "Multi-species wall species using a mass basis",
+      "since": "0.1"
+    },
+    {
+      "id": "chemical_surface_amount_density",
+      "unit": "mmol/m2",
+      "unit_name": "millimole per square metre (mmol/m²)",
+      "suffix": "mmol_per_m2",
+      "category": "water_quality",
+      "definition": "Amount of a chemical species associated with a surface per unit surface area",
+      "usage": "Multi-species wall species using an amount-of-substance basis",
+      "since": "0.1"
+    },
+    {
+      "id": "chemical_mass_flow_rate",
+      "unit": "mg/min",
+      "unit_name": "milligram per minute (mg/min)",
+      "suffix": "mg_per_min",
+      "category": "water_quality",
+      "definition": "Chemical mass introduced into or transported through the system per unit time",
+      "usage": "EPANET mass-booster source strength; multi-species MASS source using a mass basis",
+      "since": "0.1"
+    },
+    {
+      "id": "chemical_amount_flow_rate",
+      "unit": "mmol/min",
+      "unit_name": "millimole per minute (mmol/min)",
+      "suffix": "mmol_per_min",
+      "category": "water_quality",
+      "definition": "Amount of chemical substance introduced into or transported through the system per unit time",
+      "usage": "Multi-species MASS source using an amount-of-substance basis",
+      "since": "0.1"
+    },
+    {
+      "id": "water_age",
+      "unit": "h",
+      "unit_name": "hour (h)",
+      "suffix": "h",
+      "category": "water_quality",
+      "definition": "Time elapsed since water entered the modelled distribution system",
+      "usage": "EPANET water-age analysis",
+      "since": "0.1"
+    },
+    {
+      "id": "power",
+      "unit": "kW",
+      "unit_name": "kilowatt (kW)",
+      "suffix": "kw",
+      "category": "power_energy_and_electrical",
+      "definition": "Rate of energy transfer",
+      "usage": "Pump power and electrical power",
+      "since": "0.1"
+    },
+    {
+      "id": "energy",
+      "unit": "kW.h",
+      "unit_name": "kilowatt-hour (kWh)",
+      "suffix": "kw_h",
+      "category": "power_energy_and_electrical",
+      "definition": "Work performed or energy transferred",
+      "usage": "Pump energy consumption",
+      "since": "0.1"
+    },
+    {
+      "id": "energy_intensity",
+      "unit": "kW.h/m3",
+      "unit_name": "kilowatt-hour per cubic metre (kWh/m³)",
+      "suffix": "kw_h_per_m3",
+      "category": "power_energy_and_electrical",
+      "definition": "Energy consumed per unit volume",
+      "usage": "Pump energy-use reporting",
+      "since": "0.1"
+    },
+    {
+      "id": "electric_current",
+      "unit": "A",
+      "unit_name": "ampere (A)",
+      "suffix": "a",
+      "category": "power_energy_and_electrical",
+      "definition": "Rate of electric charge flow",
+      "usage": "Electrical model",
+      "since": "0.1"
+    },
+    {
+      "id": "voltage",
+      "unit": "V",
+      "unit_name": "volt (V)",
+      "suffix": "v",
+      "category": "power_energy_and_electrical",
+      "definition": "Electric potential difference",
+      "usage": "Electrical model",
+      "since": "0.1"
+    },
+    {
+      "id": "electrical_resistance",
+      "unit": "Ohm",
+      "unit_name": "ohm (Ω)",
+      "suffix": "ohm",
+      "category": "power_energy_and_electrical",
+      "definition": "Opposition to electric current flow",
+      "usage": "Electrical model",
+      "since": "0.1"
+    },
+    {
+      "id": "capacitance",
+      "unit": "F",
+      "unit_name": "farad (F)",
+      "suffix": "f",
+      "category": "power_energy_and_electrical",
+      "definition": "Ability to store electric charge",
+      "usage": "Electrical model",
+      "since": "0.1"
+    }
+  ]
+}

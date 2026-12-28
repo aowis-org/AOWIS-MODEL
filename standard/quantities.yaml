@@ -1,0 +1,1592 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# AOWIS measurement quantities and their canonical units.
+# The fields are described in README.md in this folder.
+# Definitions, unit names and usage texts of published quantities are copied from
+# https://aowis.org/index.php/Measurement:Canonical_Units (revision of 2026-09-25).
+#
+# Run tools/generate_standard.py after every change.
+
+schema_version: 1
+
+categories:
+  length_and_distance: Length and Distance Quantities
+  geographic_coordinates: Geographic Coordinate Quantities
+  area_and_volume: Area and Volume Quantities
+  flow_and_transport: Flow and Transport Quantities
+  head_pressure_and_stress: Hydraulic Head, Pressure, and Stress Quantities
+  time: Time Quantities
+  dimensionless: Hydraulic Coefficients and Other Dimensionless Quantities
+  percentage: Percentage Quantities
+  reaction_and_leakage: Reaction and Leakage Quantities
+  water_quality: Water Quality Quantities
+  power_energy_and_electrical: Power, Energy, and Electrical Quantities
+  precipitation_and_climate: Precipitation and Climate Quantities
+  catchment_surface: Catchment Surface Quantities
+  infiltration_and_soil: Infiltration and Soil Quantities
+  drainage_network: Drainage Network Quantities
+  weirs_and_orifices: Weir and Orifice Quantities
+
+quantities:
+
+  # ---- Length and Distance Quantities ----
+
+  - id: length
+    unit: "m"
+    suffix: "m"
+    category: length_and_distance
+    unit_name: "metre (m)"
+    definition: Linear spatial extent along an object or path
+    usage: Pipe and link length
+    minimum: 0
+    swmm: "[CONDUITS] Length (m)"
+    status: published
+    since: "0.1"
+
+  - id: elevation
+    unit: "m"
+    suffix: "m"
+    category: length_and_distance
+    unit_name: "metre (m)"
+    definition: Vertical height relative to an engineering or hydraulic datum
+    usage: Junction, tank, reservoir, and terrain elevation
+    reference: project vertical datum
+    swmm: "[JUNCTIONS], [OUTFALLS], [STORAGE] invert elevation (m)"
+    status: published
+    since: "0.1"
+
+  - id: altitude
+    unit: "m"
+    suffix: "m"
+    category: length_and_distance
+    unit_name: "metre (m)"
+    definition: Vertical position reported by a geographic positioning source
+    usage: Geographic altitude; not necessarily suitable as hydraulic elevation
+    reference: vertical reference of the source
+    status: published
+    since: "0.1"
+
+  - id: distance
+    unit: "m"
+    suffix: "m"
+    category: length_and_distance
+    unit_name: "metre (m)"
+    definition: Spatial separation between positions
+    usage: Derived geometric distance
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: vertical_offset
+    unit: "m"
+    suffix: "m"
+    category: length_and_distance
+    unit_name: "metre (m)"
+    definition: Vertical difference between referenced elevations or heads
+    usage: Elevation, tank-bottom, and reservoir-head offsets
+    sign: Positive when the point is above its reference point.
+    swmm: >-
+      [CONDUITS] inlet and outlet offsets, [ORIFICES] and [WEIRS] crest height (m, with
+      LINK_OFFSETS DEPTH)
+    status: published
+    since: "0.1"
+
+  - id: link_diameter
+    unit: "mm"
+    suffix: "mm"
+    category: length_and_distance
+    unit_name: "millimetre (mm)"
+    definition: Internal or nominal diameter of a pipe or valve
+    usage: EPANET pipe and valve diameter
+    minimum: 0
+    swmm: "[XSECTIONS] Geom1 for circular conduits (m)"
+    status: published
+    since: "0.1"
+    open_question: >-
+      Internal and nominal diameter are different quantities (REQ-MEAS-003). Hydraulics
+      needs the internal one. Should this become the internal diameter, with nominal
+      diameter registered separately?
+
+  - id: tank_diameter
+    unit: "m"
+    suffix: "m"
+    category: length_and_distance
+    unit_name: "metre (m)"
+    definition: Internal diameter of a cylindrical storage tank
+    usage: EPANET tank diameter
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: darcy_weisbach_roughness_height
+    unit: "mm"
+    suffix: "mm"
+    category: length_and_distance
+    unit_name: "millimetre (mm)"
+    definition: >-
+      Absolute pipe-wall roughness height used by the Darcy-Weisbach formulation
+    usage: EPANET Darcy-Weisbach pipe roughness
+    minimum: 0
+    swmm: "[XSECTIONS] Geom2 for circular force mains with FORCE_MAIN_EQUATION D-W (mm)"
+    status: published
+    since: "0.1"
+
+  # ---- Area and Volume Quantities ----
+
+  - id: area
+    unit: "m2"
+    suffix: "m2"
+    category: area_and_volume
+    unit_name: "square metre (m²)"
+    definition: Two-dimensional spatial extent
+    usage: Tank cross-sectional area and other geometric areas
+    minimum: 0
+    swmm: Storage curve area, ponded area (m2)
+    status: published
+    since: "0.1"
+
+  - id: volume
+    unit: "m3"
+    suffix: "m3"
+    category: area_and_volume
+    unit_name: "cubic metre (m³)"
+    definition: Three-dimensional spatial extent or storage capacity
+    usage: Tank volume
+    minimum: 0
+    swmm: Node and storage volumes (m3)
+    status: published
+    since: "0.1"
+
+  - id: tank_minimum_volume
+    unit: "m3"
+    suffix: "m3"
+    category: area_and_volume
+    unit_name: "cubic metre (m³)"
+    definition: Volume of water in a tank at its minimum level
+    minimum: 0
+    status: draft
+    since: "0.1"
+    ai_drafted: true
+    missing_on_wiki: true
+
+  # ---- Geographic Coordinate Quantities ----
+
+  - id: latitude
+    unit: "deg"
+    suffix: "deg"
+    category: geographic_coordinates
+    unit_name: "degree (°)"
+    definition: Angular position north or south of the equator
+    usage: WGS 84 latitude
+    minimum: -90
+    maximum: 90
+    sign: Positive north of the equator.
+    status: published
+    since: "0.1"
+
+  - id: longitude
+    unit: "deg"
+    suffix: "deg"
+    category: geographic_coordinates
+    unit_name: "degree (°)"
+    definition: Angular position east or west of the prime meridian
+    usage: WGS 84 longitude
+    minimum: -180
+    maximum: 180
+    sign: Positive east of the prime meridian.
+    status: published
+    since: "0.1"
+
+  - id: projected_easting
+    unit: "m"
+    suffix: "m"
+    category: geographic_coordinates
+    unit_name: "metre (m)"
+    definition: Eastward coordinate within a projected coordinate reference system
+    usage: Projected-coordinate easting
+    sign: Positive towards grid east.
+    status: published
+    since: "0.1"
+
+  - id: projected_northing
+    unit: "m"
+    suffix: "m"
+    category: geographic_coordinates
+    unit_name: "metre (m)"
+    definition: Northward coordinate within a projected coordinate reference system
+    usage: Projected-coordinate northing
+    sign: Positive towards grid north.
+    status: published
+    since: "0.1"
+
+  - id: local_x
+    unit: "m"
+    suffix: "m"
+    category: geographic_coordinates
+    unit_name: "metre (m)"
+    definition: >-
+      X coordinate within an explicitly defined local engineering coordinate system
+    usage: Local coordinates when the coordinate system is defined in metres
+    status: published
+    since: "0.1"
+
+  - id: local_y
+    unit: "m"
+    suffix: "m"
+    category: geographic_coordinates
+    unit_name: "metre (m)"
+    definition: >-
+      Y coordinate within an explicitly defined local engineering coordinate system
+    usage: Local coordinates when the coordinate system is defined in metres
+    status: published
+    since: "0.1"
+
+  # ---- Flow and Transport Quantities ----
+
+  - id: volumetric_flow_rate
+    unit: "m3/h"
+    suffix: "m3_per_h"
+    category: flow_and_transport
+    unit_name: "cubic metre per hour (m³/h)"
+    definition: Volume transported per unit time
+    usage: Demand, link flow, leakage flow, emitter flow, and pump-curve flow
+    sign: >-
+      Link flow is positive from the link's start node to its end node. Demand is
+      positive when water leaves the network. Drainage inflow is positive when water
+      enters the network.
+    swmm: All flows, in the FLOW_UNITS of the file (CMS, LPS or MLD for metric)
+    status: published
+    since: "0.1"
+
+  - id: base_demand_flow_rate
+    unit: "m3/h"
+    suffix: "m3_per_h"
+    category: flow_and_transport
+    unit_name: "cubic metre per hour (m³/h)"
+    definition: Demand at a node before patterns and multipliers are applied
+    sign: Positive when water leaves the network; negative is an inflow.
+    status: draft
+    since: "0.1"
+    ai_drafted: true
+    missing_on_wiki: true
+
+  - id: customer_demand_flow_rate
+    unit: "m3/h"
+    suffix: "m3_per_h"
+    category: flow_and_transport
+    unit_name: "cubic metre per hour (m³/h)"
+    definition: Demand assigned to a customer or demand point
+    sign: Positive when water leaves the network.
+    status: draft
+    since: "0.1"
+    ai_drafted: true
+    missing_on_wiki: true
+
+  - id: velocity
+    unit: "m/s"
+    suffix: "m_per_s"
+    category: flow_and_transport
+    unit_name: "metre per second (m/s)"
+    definition: Rate of linear movement
+    usage: Link flow velocity
+    swmm: Link velocity (m/s)
+    status: published
+    since: "0.1"
+
+  - id: molecular_diffusivity
+    unit: "m2/s"
+    suffix: "m2_per_s"
+    category: flow_and_transport
+    unit_name: "square metre per second (m²/s)"
+    definition: Molecular diffusion coefficient of a chemical species
+    usage: >-
+      Physical molecular diffusivity used by the AOWIS multi-species model;
+      backend-relative representations such as EPANET-MSX relative diffusivity are
+      converted at the adapter boundary
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: longitudinal_dispersion_coefficient
+    unit: "m2/s"
+    suffix: "m2_per_s"
+    category: flow_and_transport
+    unit_name: "square metre per second (m²/s)"
+    definition: >-
+      Longitudinal dispersion coefficient describing axial spreading of a transported
+      species
+    usage: Multi-species longitudinal dispersion
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  # ---- Hydraulic Head, Pressure, and Stress Quantities ----
+
+  - id: hydraulic_head
+    unit: "m"
+    suffix: "m"
+    category: head_pressure_and_stress
+    unit_name: "metre (m)"
+    definition: >-
+      Total mechanical energy per unit weight of fluid expressed as an equivalent
+      fluid-column height
+    usage: Junction, reservoir, and tank hydraulic head
+    reference: project vertical datum
+    swmm: Node head (m)
+    status: published
+    since: "0.1"
+
+  - id: pressure_head
+    unit: "m"
+    suffix: "m"
+    category: head_pressure_and_stress
+    unit_name: "metre (m)"
+    definition: Fluid pressure expressed as an equivalent fluid-column height
+    usage: >-
+      EPANET node pressure, pressure-driven demand thresholds, and pressure-control
+      valve settings
+    reference: atmospheric pressure
+    status: published
+    since: "0.1"
+    open_question: >-
+      conversion.h converts this quantity to kPa, bar and psi with EPANET's rounded
+      factors, not the exact ones. The standard should say so, or require exact factors.
+
+  - id: water_level
+    unit: "m"
+    suffix: "m"
+    category: head_pressure_and_stress
+    unit_name: "metre (m)"
+    definition: Height of a water surface relative to a defined local reference level
+    usage: Initial, minimum, maximum, and simulated tank levels
+    minimum: 0
+    reference: stated per field, for example the tank bottom
+    status: published
+    since: "0.1"
+    open_question: >-
+      The model rules require values of 0 or more. That only fits when the reference is
+      the lowest point. Should the standard fix the reference to the bottom?
+
+  - id: tank_initial_level
+    unit: "m"
+    suffix: "m"
+    category: head_pressure_and_stress
+    unit_name: "metre (m)"
+    definition: Water level in a tank at the start of the simulation
+    minimum: 0
+    reference: tank bottom
+    status: draft
+    since: "0.1"
+    ai_drafted: true
+    missing_on_wiki: true
+
+  - id: tank_minimum_level
+    unit: "m"
+    suffix: "m"
+    category: head_pressure_and_stress
+    unit_name: "metre (m)"
+    definition: Lowest permitted water level in a tank
+    minimum: 0
+    reference: tank bottom
+    status: draft
+    since: "0.1"
+    ai_drafted: true
+    missing_on_wiki: true
+
+  - id: tank_maximum_level
+    unit: "m"
+    suffix: "m"
+    category: head_pressure_and_stress
+    unit_name: "metre (m)"
+    definition: Highest permitted water level in a tank
+    minimum: 0
+    reference: tank bottom
+    status: draft
+    since: "0.1"
+    ai_drafted: true
+    missing_on_wiki: true
+
+  - id: head_gain
+    unit: "m"
+    suffix: "m"
+    category: head_pressure_and_stress
+    unit_name: "metre (m)"
+    definition: Increase in hydraulic head across an energy-adding component
+    usage: Pump curves and pump simulation results
+    sign: Positive when head increases in the direction of flow.
+    swmm: Head axis of PUMP3 curves (m)
+    status: published
+    since: "0.1"
+
+  - id: head_loss
+    unit: "m"
+    suffix: "m"
+    category: head_pressure_and_stress
+    unit_name: "metre (m)"
+    definition: Reduction in hydraulic head across a hydraulic component
+    usage: Pipes, valves, and other energy-dissipating components
+    sign: Positive when head decreases in the direction of flow.
+    status: published
+    since: "0.1"
+
+  - id: head_loss_gradient
+    unit: "m/km"
+    suffix: "m_per_km"
+    category: head_pressure_and_stress
+    unit_name: "metre per kilometre (m/km)"
+    definition: Hydraulic head loss per unit pipe length
+    usage: EPANET pipe head-loss reporting
+    sign: Positive when head decreases in the direction of flow.
+    status: published
+    since: "0.1"
+
+  - id: pressure
+    unit: "kPa"
+    suffix: "kpa"
+    category: head_pressure_and_stress
+    unit_name: "kilopascal (kPa)"
+    definition: Normal force per unit area within a fluid system
+    usage: Physical pressure measurements, sensors, SCADA data, and external exchange
+    status: published
+    since: "0.1"
+    open_question: >-
+      The registry does not say whether this is gauge or absolute pressure. Sensors
+      report both.
+
+  - id: stress
+    unit: "MPa"
+    suffix: "mpa"
+    category: head_pressure_and_stress
+    unit_name: "megapascal (MPa)"
+    definition: Internal force per unit area within a material
+    usage: Structural and material analysis
+    status: published
+    since: "0.1"
+
+  # ---- Time Quantities ----
+
+  - id: elapsed_time
+    unit: "s"
+    suffix: "s"
+    category: time
+    unit_name: "second (s)"
+    definition: Time elapsed from a defined simulation or process origin
+    usage: Simulation elapsed time and time-based control triggers
+    reference: simulation or process origin
+    status: published
+    since: "0.1"
+
+  - id: duration
+    unit: "s"
+    suffix: "s"
+    category: time
+    unit_name: "second (s)"
+    definition: Length of a time interval
+    usage: Simulation duration and time steps
+    swmm: >-
+      Time steps, recording intervals, orifice opening time (h), soil drying time (d)
+    status: published
+    since: "0.1"
+
+  - id: time_of_day
+    unit: "s"
+    suffix: "s"
+    category: time
+    unit_name: "second (s)"
+    definition: Time elapsed since the start of the current day
+    usage: Simulation start time and clock-time controls
+    minimum: 0
+    exclusive_maximum: 86400
+    status: published
+    since: "0.1"
+    open_question: >-
+      The standard does not state the time zone, or what happens on days with a clock
+      change.
+
+  # ---- Hydraulic Coefficients and Other Dimensionless Quantities ----
+
+  - id: hazen_williams_roughness_coefficient
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Hazen-Williams pipe roughness coefficient
+    usage: EPANET Hazen-Williams roughness
+    exclusive_minimum: 0
+    swmm: "[XSECTIONS] Geom2 for circular force mains with FORCE_MAIN_EQUATION H-W"
+    status: published
+    since: "0.1"
+
+  - id: chezy_manning_roughness_coefficient
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Chezy-Manning pipe roughness coefficient
+    usage: EPANET Chezy-Manning roughness
+    exclusive_minimum: 0
+    swmm: "[CONDUITS] Roughness"
+    status: published
+    since: "0.1"
+    open_question: >-
+      Manning's n has the dimension s/m^(1/3), so it is a plain number only together
+      with a stated equation. Add V = (1/n) R^(2/3) S^(1/2), with V in m/s, R in m and S
+      in m/m, to the definition?
+
+  - id: minor_loss_coefficient
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Coefficient representing local hydraulic losses
+    usage: Pipe and valve minor loss; TCV setting
+    minimum: 0
+    swmm: "[LOSSES] Kentry, Kexit, Kavg"
+    status: published
+    since: "0.1"
+
+  - id: darcy_weisbach_friction_factor
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Darcy-Weisbach friction factor
+    usage: Pipe simulation result
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: pump_speed_ratio
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Pump rotational speed relative to nominal or reference speed
+    usage: Pump setting, result, pattern, control, and rule values
+    minimum: 0
+    swmm: Pump setting
+    status: published
+    since: "0.1"
+
+  - id: pattern_multiplier
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Factor applied by a hydraulic or energy pattern
+    usage: EPANET pattern factor
+    swmm: "[PATTERNS] multipliers"
+    status: published
+    since: "0.1"
+
+  - id: demand_multiplier
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Global factor applied to base demands
+    usage: EPANET demand multiplier
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: pressure_exponent
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Exponent used by the pressure-driven demand relation
+    usage: EPANET pressure exponent
+    exclusive_minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: emitter_exponent
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Exponent used by the emitter pressure-flow relation
+    usage: EPANET emitter exponent
+    exclusive_minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: reaction_order
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Order of a bulk, wall, or tank reaction equation
+    usage: EPANET reaction order
+    status: published
+    since: "0.1"
+
+  - id: specific_gravity
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Fluid density relative to a defined reference density
+    usage: EPANET specific gravity
+    exclusive_minimum: 0
+    status: published
+    since: "0.1"
+    open_question: The reference density should be stated. conversion.h uses 1000 kg/m3.
+
+  - id: relative_viscosity
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Kinematic viscosity relative to the solver reference
+    usage: EPANET relative viscosity
+    exclusive_minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: relative_diffusivity
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Molecular diffusivity relative to a defined solver reference diffusivity
+    usage: EPANET and EPANET-MSX relative diffusivity representations
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: peclet_number
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: >-
+      Ratio characterizing advective transport relative to diffusive or dispersive
+      transport
+    usage: >-
+      Multi-species dispersion; includes solver thresholds based on the Peclet number
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: mixing_fraction
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Fraction of tank volume assigned to the applicable mixing zone
+    usage: EPANET tank mixing fraction
+    minimum: 0
+    maximum: 1
+    status: published
+    since: "0.1"
+    open_question: >-
+      Other shares of a whole, such as efficiency, are in %. One rule for all shares
+      would be easier to follow.
+
+  - id: hydraulic_accuracy
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Relative hydraulic convergence criterion
+    usage: EPANET hydraulic accuracy
+    exclusive_minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: hydraulic_damping_limit
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Relative threshold controlling solver damping or status checks
+    usage: EPANET damping limit
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: relative_error
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Relative numerical error
+    usage: >-
+      Hydraulic and water-quality numerical error, tolerance, and simulation statistics
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: flow_balance_ratio
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Ratio of total outflow to total inflow
+    usage: EPANET flow-balance reporting
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: quality_mass_balance_ratio
+    unit: "1"
+    suffix: ""
+    category: dimensionless
+    definition: Water-quality mass-conservation ratio
+    usage: EPANET and multi-species quality mass-balance reporting
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  # ---- Percentage Quantities ----
+
+  - id: efficiency
+    unit: "%"
+    suffix: "percent"
+    category: percentage
+    unit_name: "percent (%)"
+    definition: Ratio of useful output to total input expressed as a percentage
+    usage: Pump efficiency and efficiency curves
+    minimum: 0
+    maximum: 100
+    status: published
+    since: "0.1"
+
+  - id: relative_flow
+    unit: "%"
+    suffix: "percent"
+    category: percentage
+    unit_name: "percent (%)"
+    definition: Flow relative to a defined reference flow
+    usage: Valve characteristic curves
+    minimum: 0
+    swmm: Maximum flow divided by full flow (reported as a ratio)
+    status: published
+    since: "0.1"
+
+  - id: valve_position
+    unit: "%"
+    suffix: "percent"
+    category: percentage
+    unit_name: "percent (%)"
+    definition: Valve opening position relative to its operating range
+    usage: Position-control valves
+    minimum: 0
+    maximum: 100
+    sign: 0 is fully closed, 100 is fully open.
+    status: published
+    since: "0.1"
+
+  - id: source_trace_percentage
+    unit: "%"
+    suffix: "percent"
+    category: percentage
+    unit_name: "percent (%)"
+    definition: Proportion of water originating from a specified source node
+    usage: EPANET source-trace analysis
+    minimum: 0
+    maximum: 100
+    status: published
+    since: "0.1"
+
+  - id: operating_time_percentage
+    unit: "%"
+    suffix: "percent"
+    category: percentage
+    unit_name: "percent (%)"
+    definition: Fraction of a reporting period during which equipment operates
+    usage: Pump energy reporting
+    minimum: 0
+    maximum: 100
+    status: published
+    since: "0.1"
+
+  - id: demand_reduction_percentage
+    unit: "%"
+    suffix: "percent"
+    category: percentage
+    unit_name: "percent (%)"
+    definition: Reduction in delivered demand relative to requested demand
+    usage: Hydraulic statistics
+    minimum: 0
+    maximum: 100
+    status: published
+    since: "0.1"
+
+  - id: leakage_loss_percentage
+    unit: "%"
+    suffix: "percent"
+    category: percentage
+    unit_name: "percent (%)"
+    definition: Leakage loss relative to total system inflow
+    usage: Leakage statistics
+    minimum: 0
+    maximum: 100
+    status: published
+    since: "0.1"
+
+  # ---- Reaction and Leakage Quantities ----
+
+  - id: first_order_bulk_reaction_coefficient
+    unit: "/d"
+    suffix: "per_d"
+    category: reaction_and_leakage
+    unit_name: "per day (d⁻¹)"
+    definition: First-order reaction-rate coefficient within the bulk fluid
+    usage: Global, pipe, and tank first-order bulk reactions
+    sign: Negative is decay, positive is growth.
+    status: published
+    since: "0.1"
+
+  - id: first_order_wall_reaction_coefficient
+    unit: "m/d"
+    suffix: "m_per_d"
+    category: reaction_and_leakage
+    unit_name: "metre per day (m/d)"
+    definition: First-order reaction-rate coefficient at a pipe wall
+    usage: Global and pipe first-order wall reactions
+    sign: Negative is decay, positive is growth.
+    status: published
+    since: "0.1"
+
+  - id: zero_order_wall_reaction_coefficient
+    unit: "mg/m2/d"
+    suffix: "mg_per_m2_per_d"
+    category: reaction_and_leakage
+    unit_name: "milligram per square metre per day (mg/(m²·d))"
+    definition: Rate of a zero-order reaction per unit of pipe wall area
+    sign: Negative is decay, positive is growth.
+    status: draft
+    since: "0.1"
+    ai_drafted: true
+    missing_on_wiki: true
+
+  - id: leak_area_per_100m_pipe_length
+    unit: "mm2/(100.m)"
+    suffix: "mm2_per_100m"
+    category: reaction_and_leakage
+    unit_name: "square millimetre per 100 metres (mm²/100 m)"
+    definition: Effective leak area assigned per 100 metres of pipe length
+    usage: >-
+      EPANET 2.3 FAVAD leak area; EPANET uses 100 project length units and the adapter
+      converts when required
+    source: >-
+      OWA-EPANET 2.3 release notes
+      https://github.com/OpenWaterAnalytics/EPANET/blob/v2.3/ReleaseNotes2_3.md
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: leak_area_expansion_per_pressure_head
+    unit: "mm2/m"
+    suffix: "mm2_per_m_head"
+    category: reaction_and_leakage
+    unit_name: "square millimetre per metre of pressure head (mm²/m)"
+    definition: Increase in effective leak area per unit pressure head
+    usage: EPANET 2.3 FAVAD leak expansion
+    minimum: 0
+    status: published
+    since: "0.1"
+    open_question: >-
+      The model field ends in mm2_per_m, but the suffix is mm2_per_m_head. Which one is
+      right?
+
+  # ---- Water Quality Quantities ----
+
+  - id: chemical_mass_concentration
+    unit: "mg/L"
+    suffix: "mg_per_l"
+    category: water_quality
+    unit_name: "milligram per litre (mg/L)"
+    definition: Mass concentration of a chemical substance in water
+    usage: EPANET chemical quality; multi-species bulk species using a mass basis
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: chemical_amount_concentration
+    unit: "mmol/L"
+    suffix: "mmol_per_l"
+    category: water_quality
+    unit_name: "millimole per litre (mmol/L)"
+    definition: Amount-of-substance concentration of a chemical substance in water
+    usage: Multi-species bulk species using an amount-of-substance basis
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: chemical_surface_mass_density
+    unit: "mg/m2"
+    suffix: "mg_per_m2"
+    category: water_quality
+    unit_name: "milligram per square metre (mg/m²)"
+    definition: >-
+      Mass of a chemical species associated with a surface per unit surface area
+    usage: Multi-species wall species using a mass basis
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: chemical_surface_amount_density
+    unit: "mmol/m2"
+    suffix: "mmol_per_m2"
+    category: water_quality
+    unit_name: "millimole per square metre (mmol/m²)"
+    definition: >-
+      Amount of a chemical species associated with a surface per unit surface area
+    usage: Multi-species wall species using an amount-of-substance basis
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: chemical_mass_flow_rate
+    unit: "mg/min"
+    suffix: "mg_per_min"
+    category: water_quality
+    unit_name: "milligram per minute (mg/min)"
+    definition: >-
+      Chemical mass introduced into or transported through the system per unit time
+    usage: >-
+      EPANET mass-booster source strength; multi-species MASS source using a mass basis
+    status: published
+    since: "0.1"
+
+  - id: chemical_amount_flow_rate
+    unit: "mmol/min"
+    suffix: "mmol_per_min"
+    category: water_quality
+    unit_name: "millimole per minute (mmol/min)"
+    definition: >-
+      Amount of chemical substance introduced into or transported through the system per
+      unit time
+    usage: Multi-species MASS source using an amount-of-substance basis
+    status: published
+    since: "0.1"
+
+  - id: water_age
+    unit: "h"
+    suffix: "h"
+    category: water_quality
+    unit_name: "hour (h)"
+    definition: Time elapsed since water entered the modelled distribution system
+    usage: EPANET water-age analysis
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  # ---- Power, Energy, and Electrical Quantities ----
+
+  - id: power
+    unit: "kW"
+    suffix: "kw"
+    category: power_energy_and_electrical
+    unit_name: "kilowatt (kW)"
+    definition: Rate of energy transfer
+    usage: Pump power and electrical power
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: energy
+    unit: "kW.h"
+    suffix: "kw_h"
+    category: power_energy_and_electrical
+    unit_name: "kilowatt-hour (kWh)"
+    definition: Work performed or energy transferred
+    usage: Pump energy consumption
+    status: published
+    since: "0.1"
+
+  - id: energy_intensity
+    unit: "kW.h/m3"
+    suffix: "kw_h_per_m3"
+    category: power_energy_and_electrical
+    unit_name: "kilowatt-hour per cubic metre (kWh/m³)"
+    definition: Energy consumed per unit volume
+    usage: Pump energy-use reporting
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: electric_current
+    unit: "A"
+    suffix: "a"
+    category: power_energy_and_electrical
+    unit_name: "ampere (A)"
+    definition: Rate of electric charge flow
+    usage: Electrical model
+    status: published
+    since: "0.1"
+
+  - id: voltage
+    unit: "V"
+    suffix: "v"
+    category: power_energy_and_electrical
+    unit_name: "volt (V)"
+    definition: Electric potential difference
+    usage: Electrical model
+    status: published
+    since: "0.1"
+
+  - id: electrical_resistance
+    unit: "Ohm"
+    suffix: "ohm"
+    category: power_energy_and_electrical
+    unit_name: "ohm (Ω)"
+    definition: Opposition to electric current flow
+    usage: Electrical model
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  - id: capacitance
+    unit: "F"
+    suffix: "f"
+    category: power_energy_and_electrical
+    unit_name: "farad (F)"
+    definition: Ability to store electric charge
+    usage: Electrical model
+    minimum: 0
+    status: published
+    since: "0.1"
+
+  # ---- Precipitation and Climate Quantities ----
+
+  - id: rainfall_depth
+    unit: "mm"
+    suffix: "mm"
+    category: precipitation_and_climate
+    unit_name: "millimetre (mm)"
+    definition: >-
+      Depth of rain falling on a horizontal surface over a stated interval. 1 mm is 1
+      L/m2.
+    minimum: 0
+    swmm: Rain gage formats VOLUME and CUMULATIVE (mm)
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+    open_question: >-
+      Is snow included? SWMM treats precipitation as snow below a set temperature. This
+      draft covers rain only.
+
+  - id: rainfall_intensity
+    unit: "mm/h"
+    suffix: "mm_per_h"
+    category: precipitation_and_climate
+    unit_name: "millimetre per hour (mm/h)"
+    definition: Rainfall depth per unit of time, averaged over the recording interval
+    minimum: 0
+    swmm: Rain gage format INTENSITY (mm/h)
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: evaporation_rate
+    unit: "mm/d"
+    suffix: "mm_per_d"
+    category: precipitation_and_climate
+    unit_name: "millimetre per day (mm/d)"
+    definition: Depth of water evaporating from a free water surface per unit of time
+    minimum: 0
+    swmm: "[EVAPORATION] (mm/d)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: evaporation_depth
+    unit: "mm"
+    suffix: "mm"
+    category: precipitation_and_climate
+    unit_name: "millimetre (mm)"
+    definition: Depth of water evaporated over a stated period
+    minimum: 0
+    swmm: Subcatchment summary, total evaporation (mm)
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: evaporation_factor
+    unit: "1"
+    suffix: ""
+    category: precipitation_and_climate
+    definition: Share of the potential evaporation that actually occurs
+    minimum: 0
+    swmm: "[STORAGE] Fevap, pan coefficients"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: air_temperature
+    unit: "Cel"
+    suffix: "cel"
+    category: precipitation_and_climate
+    unit_name: "degree Celsius (°C)"
+    definition: Air temperature near the ground
+    minimum: -273.15
+    swmm: "[TEMPERATURE] (degrees Celsius)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: wind_speed
+    unit: "m/s"
+    suffix: "m_per_s"
+    category: precipitation_and_climate
+    unit_name: "metre per second (m/s)"
+    definition: Mean horizontal wind speed over a stated period
+    minimum: 0
+    swmm: "[TEMPERATURE] WINDSPEED (km/h)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  # ---- Catchment Surface Quantities ----
+
+  - id: catchment_area
+    unit: "m2"
+    suffix: "m2"
+    category: catchment_surface
+    unit_name: "square metre (m²)"
+    definition: Horizontal projection of the surface that drains to one outlet
+    minimum: 0
+    swmm: "[SUBCATCHMENTS] Area (ha)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: catchment_width
+    unit: "m"
+    suffix: "m"
+    category: catchment_surface
+    unit_name: "metre (m)"
+    definition: >-
+      Characteristic width of the overland flow path, equal to catchment area divided by
+      the average overland flow length
+    minimum: 0
+    swmm: "[SUBCATCHMENTS] Width (m)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: surface_slope
+    unit: "%"
+    suffix: "percent"
+    category: catchment_surface
+    unit_name: "percent (%)"
+    definition: Vertical drop divided by horizontal distance along the ground
+    minimum: 0
+    sign: Positive downhill in the direction of flow.
+    swmm: "[SUBCATCHMENTS] %Slope"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: impervious_area_percentage
+    unit: "%"
+    suffix: "percent"
+    category: catchment_surface
+    unit_name: "percent (%)"
+    definition: Share of the catchment area that water cannot infiltrate
+    minimum: 0
+    maximum: 100
+    swmm: "[SUBCATCHMENTS] %Imperv"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: zero_depression_storage_percentage
+    unit: "%"
+    suffix: "percent"
+    category: catchment_surface
+    unit_name: "percent (%)"
+    definition: Share of the impervious area that has no depression storage
+    minimum: 0
+    maximum: 100
+    swmm: "[SUBAREAS] PctZero"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: internally_routed_runoff_percentage
+    unit: "%"
+    suffix: "percent"
+    category: catchment_surface
+    unit_name: "percent (%)"
+    definition: >-
+      Share of the runoff from one part of a catchment that flows over its other part
+      before reaching the outlet
+    minimum: 0
+    maximum: 100
+    swmm: "[SUBAREAS] PctRouted"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: depression_storage_depth
+    unit: "mm"
+    suffix: "mm"
+    category: catchment_surface
+    unit_name: "millimetre (mm)"
+    definition: Depth of water held in surface depressions before runoff begins
+    minimum: 0
+    swmm: "[SUBAREAS] S-Imperv, S-Perv (mm)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: overland_flow_roughness_coefficient
+    unit: "1"
+    suffix: ""
+    category: catchment_surface
+    definition: >-
+      Roughness coefficient n in the Manning equation for shallow flow over the ground,
+      with V in m/s, R in m and S in m/m
+    exclusive_minimum: 0
+    swmm: "[SUBAREAS] N-Imperv, N-Perv"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: runoff_depth
+    unit: "mm"
+    suffix: "mm"
+    category: catchment_surface
+    unit_name: "millimetre (mm)"
+    definition: Runoff volume over a stated period divided by the catchment area
+    minimum: 0
+    swmm: Subcatchment summary, total runoff (mm)
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: runoff_coefficient
+    unit: "1"
+    suffix: ""
+    category: catchment_surface
+    definition: Runoff depth divided by rainfall depth over the same period
+    minimum: 0
+    swmm: Subcatchment summary, runoff coefficient
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+    open_question: >-
+      This is a ratio that can exceed 1 when water also flows in from elsewhere, so it
+      is in 1 and not in %. Engineers write it as a decimal, too.
+
+  # ---- Infiltration and Soil Quantities ----
+
+  - id: infiltration_rate
+    unit: "mm/h"
+    suffix: "mm_per_h"
+    category: infiltration_and_soil
+    unit_name: "millimetre per hour (mm/h)"
+    definition: Depth of water entering the soil per unit of time
+    minimum: 0
+    swmm: "[INFILTRATION] Horton MaxRate, MinRate (mm/h)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: infiltration_depth
+    unit: "mm"
+    suffix: "mm"
+    category: infiltration_and_soil
+    unit_name: "millimetre (mm)"
+    definition: Depth of water that entered the soil over a stated period
+    minimum: 0
+    swmm: "[INFILTRATION] Horton MaxInfil (mm), subcatchment summary"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: infiltration_decay_coefficient
+    unit: "/h"
+    suffix: "per_h"
+    category: infiltration_and_soil
+    unit_name: "per hour (h⁻¹)"
+    definition: >-
+      Rate at which infiltration capacity falls from its maximum to its minimum in the
+      Horton equation
+    minimum: 0
+    sign: Always given as a positive number.
+    swmm: "[INFILTRATION] Horton Decay (1/h)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: saturated_hydraulic_conductivity
+    unit: "mm/h"
+    suffix: "mm_per_h"
+    category: infiltration_and_soil
+    unit_name: "millimetre per hour (mm/h)"
+    definition: >-
+      Flow rate per unit area through saturated soil under a unit hydraulic gradient
+    minimum: 0
+    swmm: "[INFILTRATION] Green-Ampt Ksat (mm/h)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: soil_suction_head
+    unit: "mm"
+    suffix: "mm"
+    category: infiltration_and_soil
+    unit_name: "millimetre (mm)"
+    definition: >-
+      Average capillary suction at the wetting front, expressed as the height of a water
+      column
+    minimum: 0
+    sign: Always given as a positive number.
+    swmm: "[INFILTRATION] Green-Ampt Suction (mm)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: soil_moisture_deficit
+    unit: "1"
+    suffix: ""
+    category: infiltration_and_soil
+    definition: >-
+      Soil porosity minus initial moisture content, as a volume fraction of the soil
+    minimum: 0
+    maximum: 1
+    swmm: "[INFILTRATION] Green-Ampt IMD"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: curve_number
+    unit: "1"
+    suffix: ""
+    category: infiltration_and_soil
+    definition: Runoff curve number of the NRCS (formerly SCS) method
+    exclusive_minimum: 0
+    maximum: 100
+    swmm: "[INFILTRATION] CurveNum"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: seepage_rate
+    unit: "mm/h"
+    suffix: "mm_per_h"
+    category: infiltration_and_soil
+    unit_name: "millimetre per hour (mm/h)"
+    definition: >-
+      Depth of water lost through the wetted bottom or walls of a conduit or storage
+      unit per unit of time
+    minimum: 0
+    swmm: "[LOSSES] Seepage (mm/h)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  # ---- Drainage Network Quantities ----
+
+  - id: water_depth
+    unit: "m"
+    suffix: "m"
+    category: drainage_network
+    unit_name: "metre (m)"
+    definition: >-
+      Height of the free water surface above the lowest point of the structure or
+      cross-section
+    minimum: 0
+    reference: invert
+    swmm: Node and link depths, pump startup and shutoff depths (m)
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+    open_question: >-
+      Overlaps with water_level if that reference is fixed to the bottom. In that case
+      one of the two is enough.
+
+  - id: structure_depth
+    unit: "m"
+    suffix: "m"
+    category: drainage_network
+    unit_name: "metre (m)"
+    definition: >-
+      Height from the invert of a manhole, storage unit or other node to its rim
+    minimum: 0
+    reference: invert
+    swmm: "[JUNCTIONS], [STORAGE] maximum depth (m)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: surcharge_depth
+    unit: "m"
+    suffix: "m"
+    category: drainage_network
+    unit_name: "metre (m)"
+    definition: >-
+      Height above the rim that the hydraulic head may reach before the node floods
+    minimum: 0
+    reference: rim
+    swmm: "[JUNCTIONS] Ysur (m)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: cross_section_height
+    unit: "m"
+    suffix: "m"
+    category: drainage_network
+    unit_name: "metre (m)"
+    definition: Largest internal height of a conduit, channel or opening
+    minimum: 0
+    swmm: "[XSECTIONS] Geom1 for non-circular shapes (m)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+    open_question: >-
+      Circular pipes use link_diameter in mm. Channels can be tens of metres wide, so
+      this draft uses m for all other shapes. Is that split acceptable?
+
+  - id: cross_section_width
+    unit: "m"
+    suffix: "m"
+    category: drainage_network
+    unit_name: "metre (m)"
+    definition: >-
+      Largest internal width of a conduit, channel or opening, or the crest length of a
+      weir
+    minimum: 0
+    swmm: "[XSECTIONS] Geom2 (m)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: side_slope_ratio
+    unit: "1"
+    suffix: ""
+    category: drainage_network
+    definition: >-
+      Horizontal distance divided by vertical distance along the side of an open
+      cross-section or triangular weir
+    minimum: 0
+    swmm: "[XSECTIONS] Geom3, Geom4 for trapezoidal shapes"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: conduit_slope
+    unit: "%"
+    suffix: "percent"
+    category: drainage_network
+    unit_name: "percent (%)"
+    definition: Vertical drop of the invert divided by the length of the conduit
+    sign: Positive when the invert falls from the start node to the end node.
+    swmm: "[OPTIONS] MIN_SLOPE, link summary slope (%)"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+    open_question: >-
+      Sewer drawings often use per mille. The existing head_loss_gradient uses m/km,
+      which is the same number. Choose % or m/km?
+
+  - id: relative_filling_depth
+    unit: "%"
+    suffix: "percent"
+    category: drainage_network
+    unit_name: "percent (%)"
+    definition: Water depth divided by the full height of the conduit
+    minimum: 0
+    maximum: 100
+    swmm: Maximum depth divided by full depth (reported as a ratio)
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: relative_filling_area
+    unit: "%"
+    suffix: "percent"
+    category: drainage_network
+    unit_name: "percent (%)"
+    definition: Flow area divided by the full cross-section area of the conduit
+    minimum: 0
+    maximum: 100
+    swmm: Link capacity (reported as a ratio)
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: relative_filling_volume
+    unit: "%"
+    suffix: "percent"
+    category: drainage_network
+    unit_name: "percent (%)"
+    definition: Stored volume divided by the full volume of a storage unit
+    minimum: 0
+    maximum: 100
+    swmm: Storage volume summary, percent full
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: froude_number
+    unit: "1"
+    suffix: ""
+    category: drainage_network
+    definition: Flow velocity divided by the speed of a shallow water wave
+    minimum: 0
+    swmm: Froude number
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: courant_number
+    unit: "1"
+    suffix: ""
+    category: drainage_network
+    definition: >-
+      Distance a wave travels in one time step divided by the length of the
+      computational element
+    exclusive_minimum: 0
+    swmm: "[OPTIONS] VARIABLE_STEP"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: continuity_error_percentage
+    unit: "%"
+    suffix: "percent"
+    category: drainage_network
+    unit_name: "percent (%)"
+    definition: >-
+      Water volume unaccounted for in a simulation relative to the total inflow
+    sign: Positive when inflow exceeds outflow plus the change in storage.
+    swmm: Runoff and flow routing continuity error (%)
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  # ---- Weir and Orifice Quantities ----
+
+  - id: regulator_opening_percentage
+    unit: "%"
+    suffix: "percent"
+    category: weirs_and_orifices
+    unit_name: "percent (%)"
+    definition: Opening of an orifice, weir or gate relative to fully open
+    minimum: 0
+    maximum: 100
+    sign: 0 is fully closed, 100 is fully open.
+    swmm: Orifice and weir settings (0 to 1)
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: orifice_discharge_coefficient
+    unit: "1"
+    suffix: ""
+    category: weirs_and_orifices
+    definition: Factor Cd in the submerged orifice equation Q = Cd A sqrt(2 g h)
+    exclusive_minimum: 0
+    swmm: "[ORIFICES] Cd"
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+
+  - id: weir_discharge_coefficient
+    unit: "1"
+    suffix: ""
+    category: weirs_and_orifices
+    definition: >-
+      Factor Cd in Q = (2/3) Cd b sqrt(2 g) h^(3/2) for a rectangular weir, and in Q =
+      (8/15) Cd s sqrt(2 g) h^(5/2) for a triangular weir with side slope ratio s
+    exclusive_minimum: 0
+    swmm: >-
+      [WEIRS] Cd and Cd2, which contain sqrt(2 g). For metric files divide by 2.952
+      (rectangular) or 2.362 (triangular). A typical 1.84 becomes 0.623.
+    status: draft
+    since: "0.2"
+    ai_drafted: true
+    open_question: >-
+      SWMM's coefficient has the unit m^0.5/s, which UCUM cannot express. This draft
+      uses the dimensionless form instead. SWMM's side-flow and roadway weirs use other
+      equations and need a separate rule.

@@ -1,0 +1,12 @@
+<noinclude>Generated from standard/quantities.yaml in AOWIS-MODEL. Do not edit this page.</noinclude>
+{| class="wikitable"
+! Measurement Quantity Identifier !! Definition !! Canonical Unit !! UCUM Identifier !! AOWIS Identifier Suffix !! AOWIS Model / EPANET Mapping
+|-
+| <code>volumetric_flow_rate</code> || Volume transported per unit time || cubic metre per hour (m³/h) || <code>m3/h</code> || <code>m3_per_h</code> || Demand, link flow, leakage flow, emitter flow, and pump-curve flow
+|-
+| <code>velocity</code> || Rate of linear movement || metre per second (m/s) || <code>m/s</code> || <code>m_per_s</code> || Link flow velocity
+|-
+| <code>molecular_diffusivity</code> || Molecular diffusion coefficient of a chemical species || square metre per second (m²/s) || <code>m2/s</code> || <code>m2_per_s</code> || Physical molecular diffusivity used by the AOWIS multi-species model; backend-relative representations such as EPANET-MSX relative diffusivity are converted at the adapter boundary
+|-
+| <code>longitudinal_dispersion_coefficient</code> || Longitudinal dispersion coefficient describing axial spreading of a transported species || square metre per second (m²/s) || <code>m2/s</code> || <code>m2_per_s</code> || Multi-species longitudinal dispersion
+|}

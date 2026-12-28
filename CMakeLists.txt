@@ -175,6 +175,12 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/model_patch_tooling_test.py"
             "${CMAKE_CURRENT_SOURCE_DIR}")
 
+    # Skipped when PyYAML is missing, so building MODEL does not require it.
+    add_test(NAME aowis-model-standard
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/generate_standard_test.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}")
+    set_tests_properties(aowis-model-standard PROPERTIES SKIP_RETURN_CODE 77)
+
     add_test(NAME aowis-model-codec-schema-check
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_model_codec_tests.py"
             "${CMAKE_CURRENT_SOURCE_DIR}")
