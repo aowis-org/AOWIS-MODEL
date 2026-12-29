@@ -23,7 +23,7 @@ bool canonicalUuidLess(const QUuid &first, const QUuid &second);
 // This sorts the collections of an in-memory network into that order.
 void sortHydraulicDistributionCollections(NetworkHydraulicDistribution &network);
 
-// Stable, schema-versioned, typed encoding of AOWIS-SERVER-MODEL values.
+// Stable, schema-versioned, typed encoding of AOWIS-MODEL values.
 // All fields are explicitly listed in src/model_codec.cpp; a new Model field
 // requires an intentional codec update, never silent omission.
 template<typename T> struct ModelCodec;

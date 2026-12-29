@@ -63,17 +63,17 @@ main() {
         exit 0
     fi
     if [[ $# -ne 1 ]]; then
-        printf 'Usage: %s /path/to/aowis-server-model-<description>.zip | --finish\n' "${0##*/}" >&2
+        printf 'Usage: %s /path/to/aowis-model-<description>.zip | --finish\n' "${0##*/}" >&2
         exit 2
     fi
 
     # Prevent cross-repository patch mixups. This repository accepts only patch
-    # archives specifically named for AOWIS-SERVER-MODEL. Validate the archive
+    # archives specifically named for AOWIS-MODEL. Validate the archive
     # basename, not its directory, before accessing or extracting any content.
     patch_name="$(basename -- "$1")"
-    if [[ "$patch_name" != aowis-server-model-*.zip ||
-          "$patch_name" == aowis-server-model-.zip ]]; then
-        printf 'Refusing patch %s: expected aowis-server-model-<description>.zip\n' "$patch_name" >&2
+    if [[ "$patch_name" != aowis-model-*.zip ||
+          "$patch_name" == aowis-model-.zip ]]; then
+        printf 'Refusing patch %s: expected aowis-model-<description>.zip\n' "$patch_name" >&2
         exit 1
     fi
 

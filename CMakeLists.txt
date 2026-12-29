@@ -1,15 +1,20 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(
-    AOWIS_SERVER_MODEL
+    AOWIS_MODEL
     VERSION 0.1.0
     DESCRIPTION "Shared AOWIS server data models, structs, and enums"
     LANGUAGES CXX
 )
 
+# Compatibility with the former repository name AOWIS-SERVER-MODEL: consumers
+# may still read the variables of the old project() call.
+set(AOWIS_SERVER_MODEL_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE INTERNAL "Former name of AOWIS_MODEL_SOURCE_DIR")
+set(AOWIS_SERVER_MODEL_BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}" CACHE INTERNAL "Former name of AOWIS_MODEL_BINARY_DIR")
+
 find_package(Qt6 REQUIRED COMPONENTS Core)
 
-add_library(aowis-server-model STATIC
+add_library(aowis-model STATIC
     src/model.cpp
     src/uuid.cpp
     src/hydraulic_pipe_materials.cpp
@@ -84,31 +89,33 @@ if(NOT AOWIS_MODEL_CODEC_SCHEMA_RESULT EQUAL 0)
     message(FATAL_ERROR "Model serializer schema mismatch:\n${AOWIS_MODEL_CODEC_SCHEMA_ERROR}")
 endif()
 message(STATUS "AOWIS MODEL codec: ${AOWIS_MODEL_CODEC_SCHEMA_OUTPUT}")
-target_include_directories(aowis-server-model PRIVATE "${AOWIS_MODEL_GENERATED_DIR}")
+target_include_directories(aowis-model PRIVATE "${AOWIS_MODEL_GENERATED_DIR}")
 # Used only by existing downstream enum-verification regression tests.
-set_property(TARGET aowis-server-model PROPERTY
+set_property(TARGET aowis-model PROPERTY
     AOWIS_MODEL_ENUM_DIR "${AOWIS_MODEL_GENERATED_DIR}")
 
-add_library(AOWIS::ServerModel ALIAS aowis-server-model)
-add_library(AOWIS::Model ALIAS aowis-server-model)
+add_library(AOWIS::Model ALIAS aowis-model)
+# Former target names, kept so that existing consumers build unchanged.
+add_library(AOWIS::ServerModel ALIAS aowis-model)
+add_library(aowis-server-model ALIAS aowis-model)
 
-set_target_properties(aowis-server-model PROPERTIES
+set_target_properties(aowis-model PROPERTIES
     AUTOMOC ON
-    EXPORT_NAME ServerModel
+    EXPORT_NAME Model
     POSITION_INDEPENDENT_CODE ON
 )
 
-target_link_libraries(aowis-server-model
+target_link_libraries(aowis-model
     PUBLIC
         Qt6::Core
 )
 
-target_compile_features(aowis-server-model
+target_compile_features(aowis-model
     PUBLIC
         cxx_std_20
 )
 
-target_include_directories(aowis-server-model
+target_include_directories(aowis-model
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>
@@ -117,8 +124,8 @@ target_include_directories(aowis-server-model
 include(GNUInstallDirs)
 
 install(
-    TARGETS aowis-server-model
-    EXPORT AOWISServerModelTargets
+    TARGETS aowis-model
+    EXPORT AOWISModelTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
@@ -130,9 +137,16 @@ install(
 )
 
 install(
-    EXPORT AOWISServerModelTargets
-    FILE AOWISServerModelTargets.cmake
+    EXPORT AOWISModelTargets
+    FILE AOWISModelTargets.cmake
     NAMESPACE AOWIS::
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/AOWISModel
+)
+
+# Consumers of an installed MODEL include the targets file by its path. The
+# former path loads the current file and adds the former target name.
+install(
+    FILES cmake/AOWISServerModelTargets.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/AOWISServerModel
 )
 

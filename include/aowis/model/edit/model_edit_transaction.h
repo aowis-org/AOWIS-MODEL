@@ -8,7 +8,7 @@
 #include <optional>
 
 // A logical user operation is one atomic, reversible history step.  The before
-// and after images use the canonical entity codec owned by AOWIS-SERVER-MODEL;
+// and after images use the canonical entity codec owned by AOWIS-MODEL;
 // this envelope does not reinterpret model fields or depend on DVMDB.
 namespace aowis::model {
 

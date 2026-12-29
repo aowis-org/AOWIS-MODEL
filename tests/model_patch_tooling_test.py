@@ -38,7 +38,7 @@ def main() -> None:
     source_root = Path(sys.argv[1]).resolve()
     with tempfile.TemporaryDirectory(prefix="aowis-model-patch-test-") as temp:
         parent = Path(temp)
-        root = parent / "AOWIS-SERVER-MODEL"
+        root = parent / "AOWIS-MODEL"
         tools = root / "tools"
         tools.mkdir(parents=True)
         for name in ("apply_patch.sh", "zip_model.sh"):
@@ -50,20 +50,20 @@ def main() -> None:
         run("git", "add", "README.md", "old.txt", "tools", cwd=root)
 
         invalid_name = parent / "other-repository-patch.zip"
-        archive(invalid_name, {"AOWIS-SERVER-MODEL/README.md": "modified\n"})
+        archive(invalid_name, {"AOWIS-MODEL/README.md": "modified\n"})
         run(str(tools / "apply_patch.sh"), str(invalid_name), cwd=root, expected=1)
         assert (root / "README.md").read_text() == "original\n"
 
-        invalid_path = parent / "aowis-server-model-invalid-path.zip"
+        invalid_path = parent / "aowis-model-invalid-path.zip"
         archive(invalid_path, {"README.md": "bad\n"})
         run(str(tools / "apply_patch.sh"), str(invalid_path), cwd=root, expected=1)
         assert (root / "README.md").read_text() == "original\n"
 
-        patch = parent / "aowis-server-model-test-tooling.zip"
+        patch = parent / "aowis-model-test-tooling.zip"
         archive(patch, {
-            "AOWIS-SERVER-MODEL/README.md": "updated\n",
-            "AOWIS-SERVER-MODEL/new.txt": "new file\n",
-            "AOWIS-SERVER-MODEL/.aowis-patch-delete.txt": "old.txt\n",
+            "AOWIS-MODEL/README.md": "updated\n",
+            "AOWIS-MODEL/new.txt": "new file\n",
+            "AOWIS-MODEL/.aowis-patch-delete.txt": "old.txt\n",
         })
         before = time.time() - 5
         run(str(tools / "apply_patch.sh"), str(patch), cwd=root)
@@ -78,13 +78,13 @@ def main() -> None:
         assert source_zip.exists(), "apply must automatically refresh model.zip"
         with zipfile.ZipFile(source_zip) as output:
             names = set(output.namelist())
-            assert "AOWIS-SERVER-MODEL/README.md" in names
-            assert "AOWIS-SERVER-MODEL/new.txt" in names
-            assert "AOWIS-SERVER-MODEL/tools/apply_patch.sh" in names
-            assert "AOWIS-SERVER-MODEL/tools/zip_model.sh" in names
-            assert "AOWIS-SERVER-MODEL/old.txt" not in names
+            assert "AOWIS-MODEL/README.md" in names
+            assert "AOWIS-MODEL/new.txt" in names
+            assert "AOWIS-MODEL/tools/apply_patch.sh" in names
+            assert "AOWIS-MODEL/tools/zip_model.sh" in names
+            assert "AOWIS-MODEL/old.txt" not in names
             assert not any("/.git/" in name or "/build-linux-tests/" in name for name in names)
-            assert output.read("AOWIS-SERVER-MODEL/README.md") == b"updated\n"
+            assert output.read("AOWIS-MODEL/README.md") == b"updated\n"
 
         custom_zip = parent / "custom-model-snapshot.zip"
         run(str(tools / "zip_model.sh"), str(custom_zip), cwd=root)

@@ -1,6 +1,6 @@
 # Canonical model serialization (current pre-release format)
 
-AOWIS-SERVER-MODEL **owns** the one typed `aowis::model::ModelCodec<T>` and
+AOWIS-MODEL **owns** the one typed `aowis::model::ModelCodec<T>` and
 hydraulic model validation. Both GUI and DVMDB link `AOWIS::Model`; neither
 owns a competing implementation. Model schema manifest, enum generation,
 field-aware comparisons and numeric value rules live here. DVMDB only supplies

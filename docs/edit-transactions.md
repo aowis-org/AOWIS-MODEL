@@ -153,7 +153,7 @@ Version-1 frames are intentionally rejected; do not introduce a fallback.
 
 ## Ownership
 
-`AOWIS-SERVER-MODEL` owns this transaction representation and the canonical
+`AOWIS-MODEL` owns this transaction representation and the canonical
 entity codec. DVMDB owns durable journals, revisions, fencing, generations and
 publication. GUI owns operation boundaries, live previews, queue and UI state.
 

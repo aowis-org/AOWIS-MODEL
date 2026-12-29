@@ -1,4 +1,4 @@
-# AOWIS Server Model
+# AOWIS Model
 
 Shared C++ domain model for [AOWIS](https://aowis.org) applications, services, and infrastructure components.
 
@@ -98,19 +98,20 @@ This allows the same AOWIS model to be consumed by the current simulation backen
 Add the repository to the consuming project, for example as a Git submodule:
 
 ```bash
-git submodule add https://github.com/aowis-org/AOWIS-SERVER-MODEL.git external/AOWIS-SERVER-MODEL
+git submodule add https://github.com/aowis-org/AOWIS-MODEL.git external/AOWIS-MODEL
 git submodule update --init --recursive
 ```
 
 Add the model from the consuming `CMakeLists.txt`:
 
 ```cmake
-add_subdirectory(external/AOWIS-SERVER-MODEL)
+add_subdirectory(external/AOWIS-MODEL)
 
 target_link_libraries(your-target PRIVATE AOWIS::Model)
 ```
 
-`AOWIS::ServerModel` is available as an equivalent target alias.
+The former names `AOWIS::ServerModel` and `aowis-server-model` still work as
+aliases of `AOWIS::Model`. Use `AOWIS::Model` in new code.
 
 Headers can then be included directly:
 
@@ -185,7 +186,7 @@ Licensed under the Apache License 2.0. See [LICENSE](LICENSE). The requirement t
 
 ## Source ZIPs and development patches
 
-From the root of `AOWIS-SERVER-MODEL`, create a complete source snapshot for
+From the root of `AOWIS-MODEL`, create a complete source snapshot for
 sharing and review (by default written next to the repository as `model.zip`):
 
 ```bash
@@ -195,11 +196,11 @@ sharing and review (by default written next to the repository as `model.zip`):
 Apply a patch ZIP and automatically refresh that source snapshot:
 
 ```bash
-./tools/apply_patch.sh ~/Downloads/aowis-server-model-<description>.zip
+./tools/apply_patch.sh ~/Downloads/aowis-model-<description>.zip
 ```
 
-Only patch filenames beginning with `aowis-server-model-` are accepted. Patch
-entries must be rooted at `AOWIS-SERVER-MODEL/`; patches contain only changed
+Only patch filenames beginning with `aowis-model-` are accepted. Patch
+entries must be rooted at `AOWIS-MODEL/`; patches contain only changed
 or added files. Optional `.aowis-patch-delete.txt` lists obsolete relative paths
 to remove, one per line. The patch script refreshes modified-file timestamps so
 incremental CMake/Ninja builds see the changes. A source snapshot includes
