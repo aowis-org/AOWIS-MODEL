@@ -8,8 +8,8 @@ Every hydraulic model value is checked before it is stored, and again when it is
 
 | Layer | What it enforces | Result |
 |---|---|---|
-| Codec (`src/model_codec.cpp`), encode and decode | Every enum holds a declared enumerator. Every `double` is finite (no NaN, no ±∞), in every field, list element and optional. | Encode returns empty bytes; decode fails ("…non-finite number or undeclared enumerator"). An HTTP payload is 400; a stored record is corruption. |
-| Value rules (`src/model_value_validation.cpp`) | The per-field ranges below, with a field path in the message. | `saveHydraulicNetwork`, every `editHydraulicNetwork` path (including all indexed fast paths), merge validation and network loading: `InvalidInput`, HTTP 400. |
+| Codec (`src/<library>/model_codec.cpp`), encode and decode | Every enum holds a declared enumerator. Every `double` is finite (no NaN, no ±∞), in every field, list element and optional. | Encode returns empty bytes; decode fails ("…non-finite number or undeclared enumerator"). An HTTP payload is 400; a stored record is corruption. |
+| Value rules (`src/<library>/model_value_validation.cpp`) | The per-field ranges below, with a field path in the message. | `saveHydraulicNetwork`, every `editHydraulicNetwork` path (including all indexed fast paths), merge validation and network loading: `InvalidInput`, HTTP 400. |
 | Build (`tools/check_model_codec.py`) | Every numeric Model field, and every struct field containing numbers, is referenced by its rule function. The enumerator table is generated from the Model headers. | CMake configure fails when a new numeric field has no decided range, or when a persisted enum uses conditional enumerators. |
 
 ## Ranges
@@ -136,7 +136,7 @@ never constrain or change a hydraulic value.
 
 ## Changing a rule
 
-1. Edit the field's `check()` in `src/model_value_validation.cpp`.
+1. Edit the field's `check()` in `src/<library>/model_value_validation.cpp`.
 2. Update this table.
 3. Add a valid case and an invalid case to `tests/model_value_rules_tests.cpp`.
 

@@ -17,8 +17,10 @@ def run(source, *arguments, model=None, rules=None, codec=None):
     command = [sys.executable, str(source / 'tools/check_model_codec.py'),
                str(model or source / 'include/aowis/model'),
                str(source / 'docs/model_codec_fields.json'),
-               str(codec or source / 'src/model_codec.cpp'),
-               '--value-rules', str(rules or source / 'src/model_value_validation.cpp')]
+               str(source / 'src/core/model_codec.cpp'),
+               str(codec or source / 'src/distribution/model_codec.cpp'),
+               '--value-rules', str(source / 'src/core/model_value_validation.cpp'),
+               str(rules or source / 'src/distribution/model_value_validation.cpp')]
     command.extend(arguments)
     return subprocess.run(command, capture_output=True, text=True)
 
@@ -30,7 +32,7 @@ def expect(condition, message):
 
 def main():
     source = pathlib.Path(sys.argv[1]).resolve()
-    rules_text = (source / 'src/model_value_validation.cpp').read_text(encoding='utf-8')
+    rules_text = (source / 'src/distribution/model_value_validation.cpp').read_text(encoding='utf-8')
     with tempfile.TemporaryDirectory() as scratch:
         scratch = pathlib.Path(scratch)
         output = scratch / 'enums.inc'
@@ -44,6 +46,15 @@ def main():
         expect('HydraulicNodeElevationInputType::TerrainElevationAndOffset' in generated,
                'aliased enum missing')
         expect('HydraulicSimulationTimestepEventType' not in generated, 'non-persisted enum emitted')
+        # The per-library tables partition the full one.
+        library_tables = [(scratch / f'{library}_enum_values.inc').read_text(encoding='utf-8')
+                          for library in ('core', 'distribution')]
+        listed = [set(re.findall(r'struct ModelEnumValues<(\w+)>', table)) for table in library_tables]
+        expect(listed[0] == {'EntityModelRole', 'MapAnnotationDomain', 'MapAnnotationTextSize'},
+               f'unexpected core enums {listed[0]}')
+        expect(not listed[0] & listed[1] and
+               listed[0] | listed[1] == set(re.findall(r'struct ModelEnumValues<(\w+)>', generated)),
+               'library enum tables do not partition the full table')
         before = output.stat().st_mtime_ns
         expect(run(source, '--emit-enums', str(output)).returncode == 0, 'second run failed')
         expect(output.stat().st_mtime_ns == before, 'unchanged table rewritten (forces rebuilds)')
@@ -59,7 +70,7 @@ def main():
 
         # A network-root field or decomposed option field missing from the
         # root merge fails the build.
-        codec_text = (source / 'src/model_codec.cpp').read_text(encoding='utf-8')
+        codec_text = (source / 'src/distribution/model_codec.cpp').read_text(encoding='utf-8')
         for removed, name in (
                 ('&NetworkHydraulicDistribution::title_line_2, "title_line_2"', 'title_line_2'),
                 ('&HydraulicSolverOptions::accuracy, "accuracy"', 'accuracy'),

@@ -51,6 +51,27 @@ include/aowis/model/
 
 The public headers under `include/aowis/model` form the consumable model API.
 
+### Libraries
+
+MODEL is split into one library per engineering domain. Dependencies point only
+towards the core.
+
+| Target | Sources | Contents |
+| --- | --- | --- |
+| `AOWIS::ModelCore` | `src/core` | UUIDs, entity metadata, coordinates, units, project and revision data, map annotations, and the serialization, validation, merge and editing basics |
+| `AOWIS::ModelDistribution` | `src/distribution` | The pressurized water distribution network, its simulation options and results, and water meters |
+| `AOWIS::Model` | `src/model_field_merge.cpp` | Everything above, plus `mergeModelFields()` and `changedModelFields()`, which handle the entity kinds of every library |
+
+`serialization/model_codec.h`, `model_validation.h` and `model_field_merge.h`
+cover the complete model. Each library has its own part, for example
+`serialization/model_codec_core.h` and `model_codec_distribution.h`.
+
+A new library gets its own `src/<library>` folder, is linked by `AOWIS::Model`,
+and is registered in `tools/check_model_codec.py`,
+`tests/library_boundaries_test.py` and, for its entity kinds,
+`src/model_field_merge.cpp`. The boundaries test fails when a file belongs to no
+library or includes a library it must not depend on.
+
 ## Map annotations (MODEL available; DVMDB integration pending)
 
 The [map annotation MODEL contract](docs/map-annotations-contract.md) defines
@@ -111,7 +132,8 @@ target_link_libraries(your-target PRIVATE AOWIS::Model)
 ```
 
 The former names `AOWIS::ServerModel` and `aowis-server-model` still work as
-aliases of `AOWIS::Model`. Use `AOWIS::Model` in new code.
+aliases of `AOWIS::Model`. Use `AOWIS::Model` in new code, or a
+single [library](#libraries) if that is all the target needs.
 
 Headers can then be included directly:
 

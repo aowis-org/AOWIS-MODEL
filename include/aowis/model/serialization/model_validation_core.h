@@ -1,0 +1,33 @@
+#ifndef AOWIS_MODEL_SERIALIZATION_MODEL_VALIDATION_CORE_H
+#define AOWIS_MODEL_SERIALIZATION_MODEL_VALIDATION_CORE_H
+
+#include <aowis/model/map/map_annotation.h>
+
+#include <QString>
+#include <QVector>
+
+namespace aowis::model
+{
+struct ModelValidationIssue
+{
+    QString path;
+    QString description;
+};
+
+struct ModelValidationReport
+{
+    QVector<ModelValidationIssue> issues;
+    bool valid() const { return issues.isEmpty(); }
+    QString summary() const;
+};
+
+// Strictly validate a single value before encoding or publishing a logical edit.
+// Target existence/network membership require DVMDB candidate-graph validation.
+ModelValidationReport validateMapAnnotation(const MapAnnotation &value);
+ModelValidationReport validateMapAnnotationAnchor(const MapAnnotationAnchor &value);
+ModelValidationReport validateMapAnnotationStyle(const MapAnnotationStyle &value);
+ModelValidationReport validateMapAnnotationLayer(const MapAnnotationLayer &value);
+
+} // namespace aowis::model
+
+#endif // AOWIS_MODEL_SERIALIZATION_MODEL_VALIDATION_CORE_H

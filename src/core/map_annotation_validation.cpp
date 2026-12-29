@@ -1,4 +1,4 @@
-#include <aowis/model/serialization/model_validation.h>
+#include <aowis/model/serialization/model_validation_core.h>
 
 #include <QChar>
 #include <QLatin1StringView>

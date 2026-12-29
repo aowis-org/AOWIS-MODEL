@@ -1,4 +1,4 @@
-#include <aowis/model/serialization/model_validation.h>
+#include <aowis/model/serialization/model_validation_distribution.h>
 
 #include <QHash>
 #include <QSet>
@@ -8,13 +8,6 @@
 
 namespace aowis::model
 {
-QString ModelValidationReport::summary() const
-{
-    if (issues.isEmpty())
-        return {};
-    return QStringLiteral("%1: %2").arg(issues.first().path, issues.first().description);
-}
-
 namespace
 {
 using UuidSet = QSet<QUuid>;

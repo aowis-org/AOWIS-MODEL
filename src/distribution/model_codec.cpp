@@ -1,207 +1,23 @@
-#include <aowis/model/serialization/model_codec.h>
-#include <aowis/model/serialization/model_field_merge.h>
-#include <aowis/model/serialization/model_validation.h>
-#include <aowis/model/edit/hydraulic_distribution_root_edit.h>
+#include "../core/model_codec_internal.h"
+#include "../core/model_field_merge_internal.h"
 
-#include <QDataStream>
-#include <QIODevice>
-#include <QList>
-#include <QMap>
-#include <QSet>
-#include <QDate>
-#include <QStringList>
-#include <algorithm>
-#include <cmath>
-#include <limits>
-#include <type_traits>
-#include <utility>
-#include <vector>
+#include <aowis/model/edit/hydraulic_distribution_root_edit.h>
+#include <aowis/model/serialization/model_codec_distribution.h>
+#include <aowis/model/serialization/model_field_merge_distribution.h>
+#include <aowis/model/serialization/model_validation_distribution.h>
 
 namespace aowis::model
 {
-namespace
+namespace detail
 {
-constexpr quint32 codec_magic = 0x414d4435; // AMD5
-// Pre-release breaking change: old hydraulic map-label records are unsupported.
-constexpr quint32 codec_format = 2;
-// Only annotation payloads using the new placement/visibility fields need v3.
-// Keep all existing v2 canonical images (including their content hashes).
-constexpr quint32 annotation_extended_format = 3;
-// Only positive flag heights need v4. Keep v2/v3 images and hashes unchanged.
-constexpr quint32 annotation_height_format = 4;
-constexpr quint32 maximum_list_length = 1000000;
-
-void writeStruct(QDataStream &stream, const MapAnnotation &value);
-void readStruct(QDataStream &stream, MapAnnotation &value);
-void writeStruct(QDataStream &stream, const MapAnnotationAnchor &value);
-void readStruct(QDataStream &stream, MapAnnotationAnchor &value);
-void writeStruct(QDataStream &stream, const MapAnnotationLayer &value);
-void readStruct(QDataStream &stream, MapAnnotationLayer &value);
-void writeStruct(QDataStream &stream, const MapAnnotationStyle &value);
-void readStruct(QDataStream &stream, MapAnnotationStyle &value);
-void writeStruct(QDataStream &stream, const CoordinateWGS84 &value);
-void readStruct(QDataStream &stream, CoordinateWGS84 &value);
-void writeStruct(QDataStream &stream, const EntityMetadata &value);
-void readStruct(QDataStream &stream, EntityMetadata &value);
-void writeStruct(QDataStream &stream, const HydraulicControlLinkSetting &value);
-void readStruct(QDataStream &stream, HydraulicControlLinkSetting &value);
-void writeStruct(QDataStream &stream, const HydraulicControlRule &value);
-void readStruct(QDataStream &stream, HydraulicControlRule &value);
-void writeStruct(QDataStream &stream, const HydraulicControlRuleAction &value);
-void readStruct(QDataStream &stream, HydraulicControlRuleAction &value);
-void writeStruct(QDataStream &stream, const HydraulicControlRulePremise &value);
-void readStruct(QDataStream &stream, HydraulicControlRulePremise &value);
-void writeStruct(QDataStream &stream, const HydraulicControlSimple &value);
-void readStruct(QDataStream &stream, HydraulicControlSimple &value);
-void writeStruct(QDataStream &stream, const HydraulicCurveGeneric &value);
-void readStruct(QDataStream &stream, HydraulicCurveGeneric &value);
-void writeStruct(QDataStream &stream, const HydraulicCurveGenericPoint &value);
-void readStruct(QDataStream &stream, HydraulicCurveGenericPoint &value);
-void writeStruct(QDataStream &stream, const HydraulicCurvePumpEfficiency &value);
-void readStruct(QDataStream &stream, HydraulicCurvePumpEfficiency &value);
-void writeStruct(QDataStream &stream, const HydraulicCurvePumpEfficiencyPoint &value);
-void readStruct(QDataStream &stream, HydraulicCurvePumpEfficiencyPoint &value);
-void writeStruct(QDataStream &stream, const HydraulicCurvePumpHead &value);
-void readStruct(QDataStream &stream, HydraulicCurvePumpHead &value);
-void writeStruct(QDataStream &stream, const HydraulicCurvePumpHeadPoint &value);
-void readStruct(QDataStream &stream, HydraulicCurvePumpHeadPoint &value);
-void writeStruct(QDataStream &stream, const HydraulicCurveTankVolume &value);
-void readStruct(QDataStream &stream, HydraulicCurveTankVolume &value);
-void writeStruct(QDataStream &stream, const HydraulicCurveTankVolumePoint &value);
-void readStruct(QDataStream &stream, HydraulicCurveTankVolumePoint &value);
-void writeStruct(QDataStream &stream, const HydraulicCurveValveCharacteristic &value);
-void readStruct(QDataStream &stream, HydraulicCurveValveCharacteristic &value);
-void writeStruct(QDataStream &stream, const HydraulicCurveValveCharacteristicPoint &value);
-void readStruct(QDataStream &stream, HydraulicCurveValveCharacteristicPoint &value);
-void writeStruct(QDataStream &stream, const HydraulicCurveValveHeadloss &value);
-void readStruct(QDataStream &stream, HydraulicCurveValveHeadloss &value);
-void writeStruct(QDataStream &stream, const HydraulicCurveValveHeadlossPoint &value);
-void readStruct(QDataStream &stream, HydraulicCurveValveHeadlossPoint &value);
-void writeStruct(QDataStream &stream, const HydraulicDemand &value);
-void readStruct(QDataStream &stream, HydraulicDemand &value);
-void writeStruct(QDataStream &stream, const HydraulicDemandPoint &value);
-void readStruct(QDataStream &stream, HydraulicDemandPoint &value);
-void writeStruct(QDataStream &stream, const HydraulicDemandPointAttachment &value);
-void readStruct(QDataStream &stream, HydraulicDemandPointAttachment &value);
-void writeStruct(QDataStream &stream, const HydraulicLinkPipe &value);
-void readStruct(QDataStream &stream, HydraulicLinkPipe &value);
-void writeStruct(QDataStream &stream, const HydraulicLinkPump &value);
-void readStruct(QDataStream &stream, HydraulicLinkPump &value);
-void writeStruct(QDataStream &stream, const HydraulicLinkValve &value);
-void readStruct(QDataStream &stream, HydraulicLinkValve &value);
-void writeStruct(QDataStream &stream, const HydraulicLinkVertex &value);
-void readStruct(QDataStream &stream, HydraulicLinkVertex &value);
-void writeStruct(QDataStream &stream, const NetworkPresentationUnit &value);
-void readStruct(QDataStream &stream, NetworkPresentationUnit &value);
-void writeStruct(QDataStream &stream, const NetworkPresentationUnits &value);
-void readStruct(QDataStream &stream, NetworkPresentationUnits &value);
-void writeStruct(QDataStream &stream, const HydraulicMapBackdrop &value);
-void readStruct(QDataStream &stream, HydraulicMapBackdrop &value);
-void writeStruct(QDataStream &stream, const HydraulicNodeJunction &value);
-void readStruct(QDataStream &stream, HydraulicNodeJunction &value);
-void writeStruct(QDataStream &stream, const HydraulicNodeJunctionEmitter &value);
-void readStruct(QDataStream &stream, HydraulicNodeJunctionEmitter &value);
-void writeStruct(QDataStream &stream, const HydraulicNodeQualitySource &value);
-void readStruct(QDataStream &stream, HydraulicNodeQualitySource &value);
-void writeStruct(QDataStream &stream, const HydraulicNodeReservoir &value);
-void readStruct(QDataStream &stream, HydraulicNodeReservoir &value);
-void writeStruct(QDataStream &stream, const HydraulicNodeTank &value);
-void readStruct(QDataStream &stream, HydraulicNodeTank &value);
-void writeStruct(QDataStream &stream, const HydraulicPatternTime &value);
-void readStruct(QDataStream &stream, HydraulicPatternTime &value);
-void writeStruct(QDataStream &stream, const HydraulicPipeMaterial &value);
-void readStruct(QDataStream &stream, HydraulicPipeMaterial &value);
-void writeStruct(QDataStream &stream, const HydraulicPipeMaterialRoughnessAtAge &value);
-void readStruct(QDataStream &stream, HydraulicPipeMaterialRoughnessAtAge &value);
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportField &value);
-void readStruct(QDataStream &stream, HydraulicSimulationReportField &value);
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportFieldFrictionFactor &value);
-void readStruct(QDataStream &stream, HydraulicSimulationReportFieldFrictionFactor &value);
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportFieldM &value);
-void readStruct(QDataStream &stream, HydraulicSimulationReportFieldM &value);
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportFieldM3PerH &value);
-void readStruct(QDataStream &stream, HydraulicSimulationReportFieldM3PerH &value);
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportFieldMPerKm &value);
-void readStruct(QDataStream &stream, HydraulicSimulationReportFieldMPerKm &value);
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportFieldMPerS &value);
-void readStruct(QDataStream &stream, HydraulicSimulationReportFieldMPerS &value);
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportFieldMm &value);
-void readStruct(QDataStream &stream, HydraulicSimulationReportFieldMm &value);
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportLinkFields &value);
-void readStruct(QDataStream &stream, HydraulicSimulationReportLinkFields &value);
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportNodeFields &value);
-void readStruct(QDataStream &stream, HydraulicSimulationReportNodeFields &value);
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportOptions &value);
-void readStruct(QDataStream &stream, HydraulicSimulationReportOptions &value);
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportSelection &value);
-void readStruct(QDataStream &stream, HydraulicSimulationReportSelection &value);
-void writeStruct(QDataStream &stream, const HydraulicSolverOptions &value);
-void readStruct(QDataStream &stream, HydraulicSolverOptions &value);
-void writeStruct(QDataStream &stream, const MultiSpeciesConstant &value);
-void readStruct(QDataStream &stream, MultiSpeciesConstant &value);
-void writeStruct(QDataStream &stream, const MultiSpeciesGlobalInitialQuality &value);
-void readStruct(QDataStream &stream, MultiSpeciesGlobalInitialQuality &value);
-void writeStruct(QDataStream &stream, const MultiSpeciesNodeInitialQuality &value);
-void readStruct(QDataStream &stream, MultiSpeciesNodeInitialQuality &value);
-void writeStruct(QDataStream &stream, const MultiSpeciesNodeSource &value);
-void readStruct(QDataStream &stream, MultiSpeciesNodeSource &value);
-void writeStruct(QDataStream &stream, const MultiSpeciesOptions &value);
-void readStruct(QDataStream &stream, MultiSpeciesOptions &value);
-void writeStruct(QDataStream &stream, const MultiSpeciesParameter &value);
-void readStruct(QDataStream &stream, MultiSpeciesParameter &value);
-void writeStruct(QDataStream &stream, const MultiSpeciesParameterOverridePipe &value);
-void readStruct(QDataStream &stream, MultiSpeciesParameterOverridePipe &value);
-void writeStruct(QDataStream &stream, const MultiSpeciesParameterOverrideTank &value);
-void readStruct(QDataStream &stream, MultiSpeciesParameterOverrideTank &value);
-void writeStruct(QDataStream &stream, const MultiSpeciesPattern &value);
-void readStruct(QDataStream &stream, MultiSpeciesPattern &value);
-void writeStruct(QDataStream &stream, const MultiSpeciesPipeInitialQuality &value);
-void readStruct(QDataStream &stream, MultiSpeciesPipeInitialQuality &value);
-void writeStruct(QDataStream &stream, const MultiSpeciesReaction &value);
-void readStruct(QDataStream &stream, MultiSpeciesReaction &value);
-void writeStruct(QDataStream &stream, const MultiSpeciesSpecies &value);
-void readStruct(QDataStream &stream, MultiSpeciesSpecies &value);
-void writeStruct(QDataStream &stream, const MultiSpeciesTerm &value);
-void readStruct(QDataStream &stream, MultiSpeciesTerm &value);
-void writeStruct(QDataStream &stream, const NetworkHydraulicDistribution &value);
-void readStruct(QDataStream &stream, NetworkHydraulicDistribution &value);
-void writeStruct(QDataStream &stream, const NetworkMultiSpecies &value);
-void readStruct(QDataStream &stream, NetworkMultiSpecies &value);
-void writeStruct(QDataStream &stream, const PumpEnergyOptions &value);
-void readStruct(QDataStream &stream, PumpEnergyOptions &value);
-void writeStruct(QDataStream &stream, const WaterMeter &value);
-void readStruct(QDataStream &stream, WaterMeter &value);
-void writeStruct(QDataStream &stream, const WaterQualityBulkReaction &value);
-void readStruct(QDataStream &stream, WaterQualityBulkReaction &value);
-void writeStruct(QDataStream &stream, const WaterQualityReactionOptions &value);
-void readStruct(QDataStream &stream, WaterQualityReactionOptions &value);
-void writeStruct(QDataStream &stream, const WaterQualityWallReaction &value);
-void readStruct(QDataStream &stream, WaterQualityWallReaction &value);
-
-// Declared enumerators of every persisted enum, generated at configure time
-// from the Model headers by tools/check_model_codec.py. An enum without a
-// generated entry fails to compile here instead of being stored unchecked.
-template<typename T> struct ModelEnumValues;
-#include "model_enum_values.inc"
-
-template<typename T> bool declaredEnumerator(qint32 raw)
-{
-    for (const T value : ModelEnumValues<T>::values)
-        if (static_cast<qint32>(value) == raw)
-            return true;
-    return false;
-}
-
-template<typename T> struct IsOptional : std::false_type {};
-template<typename T> struct IsOptional<std::optional<T>> : std::true_type { using Value = T; };
-template<typename T> struct IsQList : std::false_type {};
-template<typename T> struct IsQList<QList<T>> : std::true_type { using Value = T; };
+// Declared enumerators of the persisted distribution enums (see
+// model_codec_internal.h).
+#include "distribution_enum_values.inc"
 
 // Element types of the 17 NetworkHydraulicDistribution entity collections.
 // A QList of these is a set: written in canonical UUID order, read only in
-// that order (see canonicalUuidLess in model_codec.h). These types occur in
+// that order (see canonicalUuidLess in model_codec_core.h). These types occur in
 // no other list of the Model.
-template<typename T> struct IsCanonicalSetMember : std::false_type {};
 #define AOWIS_MODEL_CANONICAL_SET_MEMBER(type) \
     template<> struct IsCanonicalSetMember<type> : std::true_type {};
 AOWIS_MODEL_CANONICAL_SET_MEMBER(HydraulicPipeMaterial)
@@ -223,449 +39,7 @@ AOWIS_MODEL_CANONICAL_SET_MEMBER(HydraulicControlSimple)
 AOWIS_MODEL_CANONICAL_SET_MEMBER(HydraulicControlRule)
 #undef AOWIS_MODEL_CANONICAL_SET_MEMBER
 
-template<typename T> bool canonicallyOrdered(const QList<T> &list)
-{
-    for (qsizetype index = 1; index < list.size(); ++index)
-        if (canonicalUuidLess(list.at(index).uuid, list.at(index - 1).uuid))
-            return false;
-    return true;
-}
-
-template<typename T> void writeValue(QDataStream &stream, const T &value)
-{
-    if constexpr (IsOptional<T>::value)
-    {
-        stream << static_cast<quint8>(value.has_value() ? 1 : 0);
-        if (value.has_value())
-            writeValue(stream, *value);
-    }
-    else if constexpr (std::is_same_v<T, QStringList>)
-        stream << value;
-    else if constexpr (IsQList<T>::value)
-    {
-        stream << static_cast<quint32>(value.size());
-        if constexpr (IsCanonicalSetMember<typename IsQList<T>::Value>::value)
-        {
-            // A set: canonical bytes never depend on the in-memory order.
-            // Already sorted lists (anything decoded or loaded from DVMDB)
-            // are written directly; otherwise through a sorted index.
-            if (!canonicallyOrdered(value))
-            {
-                std::vector<const typename IsQList<T>::Value *> ordered;
-                ordered.reserve(static_cast<std::size_t>(value.size()));
-                for (const typename IsQList<T>::Value &item : value)
-                    ordered.push_back(&item);
-                std::stable_sort(ordered.begin(), ordered.end(),
-                                 [](const typename IsQList<T>::Value *first,
-                                    const typename IsQList<T>::Value *second)
-                                 { return canonicalUuidLess(first->uuid, second->uuid); });
-                for (const typename IsQList<T>::Value *item : ordered)
-                    writeValue(stream, *item);
-                return;
-            }
-        }
-        for (const typename IsQList<T>::Value &item : value)
-            writeValue(stream, item);
-    }
-    else if constexpr (std::is_enum_v<T>)
-    {
-        // Never store a value outside the declared enumerators.
-        if (!declaredEnumerator<T>(static_cast<qint32>(value)))
-            stream.setStatus(QDataStream::WriteFailed);
-        else
-            stream << static_cast<qint32>(value);
-    }
-    else if constexpr (std::is_floating_point_v<T>)
-    {
-        // NaN and infinities are never stored.
-        if (!std::isfinite(value))
-            stream.setStatus(QDataStream::WriteFailed);
-        else
-            stream << value;
-    }
-    else if constexpr (std::is_same_v<T, QString> || std::is_same_v<T, QUuid> ||
-                       std::is_same_v<T, QDate> || std::is_arithmetic_v<T>)
-        stream << value;
-    else
-        writeStruct(stream, value);
-}
-
-template<typename T> void readValue(QDataStream &stream, T &value)
-{
-    if (stream.status() != QDataStream::Ok)
-        return;
-    if constexpr (IsOptional<T>::value)
-    {
-        quint8 flag = 0;
-        stream >> flag;
-        if (flag > 1)
-            stream.setStatus(QDataStream::ReadCorruptData);
-        else if (flag == 0)
-            value.reset();
-        else
-        {
-            typename IsOptional<T>::Value item{};
-            readValue(stream, item);
-            if (stream.status() == QDataStream::Ok)
-                value = std::move(item);
-        }
-    }
-    else if constexpr (std::is_same_v<T, QStringList>)
-        stream >> value;
-    else if constexpr (IsQList<T>::value)
-    {
-        quint32 count = 0;
-        stream >> count;
-        if (count > maximum_list_length)
-        {
-            stream.setStatus(QDataStream::ReadCorruptData);
-            return;
-        }
-        T result;
-        for (quint32 index = 0; index < count && stream.status() == QDataStream::Ok; ++index)
-        {
-            typename IsQList<T>::Value item{};
-            readValue(stream, item);
-            if (stream.status() == QDataStream::Ok)
-                result.append(std::move(item));
-        }
-        // A set in any other than the canonical order is not canonical data.
-        if constexpr (IsCanonicalSetMember<typename IsQList<T>::Value>::value)
-            if (stream.status() == QDataStream::Ok && !canonicallyOrdered(result))
-                stream.setStatus(QDataStream::ReadCorruptData);
-        if (stream.status() == QDataStream::Ok)
-            value = std::move(result);
-    }
-    else if constexpr (std::is_enum_v<T>)
-    {
-        qint32 raw = 0;
-        stream >> raw;
-        if (stream.status() == QDataStream::Ok && !declaredEnumerator<T>(raw))
-            stream.setStatus(QDataStream::ReadCorruptData);
-        else
-            value = static_cast<T>(raw);
-    }
-    else if constexpr (std::is_floating_point_v<T>)
-    {
-        stream >> value;
-        if (stream.status() == QDataStream::Ok && !std::isfinite(value))
-            stream.setStatus(QDataStream::ReadCorruptData);
-    }
-    else if constexpr (std::is_same_v<T, QString> || std::is_same_v<T, QUuid> ||
-                       std::is_same_v<T, QDate> || std::is_arithmetic_v<T>)
-        stream >> value;
-    else
-        readStruct(stream, value);
-}
-
-template<typename T> constexpr bool hasAnnotationExtension =
-    std::is_same_v<T, MapAnnotation> || std::is_same_v<T, MapAnnotationAnchor> ||
-    std::is_same_v<T, MapAnnotationStyle>;
-
-template<typename T> constexpr bool hasAnnotationHeight =
-    std::is_same_v<T, MapAnnotation> || std::is_same_v<T, MapAnnotationStyle>;
-
-bool needsAnnotationHeight(const MapAnnotationStyle &value)
-{
-    return value.height_above_ground_m != 0.0;
-}
-bool needsAnnotationHeight(const MapAnnotation &value)
-{
-    return needsAnnotationHeight(value.style);
-}
-
-bool needsAnnotationExtension(const MapAnnotationAnchor &value)
-{
-    return value.link_fraction.has_value();
-}
-bool needsAnnotationExtension(const MapAnnotationStyle &value)
-{
-    return !value.show_on_map;
-}
-bool needsAnnotationExtension(const MapAnnotation &value)
-{
-    return needsAnnotationExtension(value.style) ||
-           (value.anchor && needsAnnotationExtension(*value.anchor));
-}
-
-template<typename T> quint32 annotationFormat(const T &value)
-{
-    if constexpr (hasAnnotationHeight<T>)
-        if (needsAnnotationHeight(value))
-            return annotation_height_format;
-    return needsAnnotationExtension(value) ? annotation_extended_format : codec_format;
-}
-
-// v2 layouts are deliberately frozen. In particular, do not append fields to
-// the nested anchor/style in a v2 annotation: those have no nested envelope.
-void writeAnnotationV2(QDataStream &stream, const MapAnnotationAnchor &value)
-{
-    writeValue(stream, value.entity_uuid);
-    writeValue(stream, value.entity_type);
-    writeValue(stream, value.offset_east_m);
-    writeValue(stream, value.offset_north_m);
-}
-void readAnnotationV2(QDataStream &stream, MapAnnotationAnchor &value)
-{
-    readValue(stream, value.entity_uuid);
-    readValue(stream, value.entity_type);
-    readValue(stream, value.offset_east_m);
-    readValue(stream, value.offset_north_m);
-    value.link_fraction.reset();
-}
-void writeAnnotationV2(QDataStream &stream, const MapAnnotationStyle &value)
-{
-    writeValue(stream, value.text_size);
-    writeValue(stream, value.show_background);
-    writeValue(stream, value.visible);
-}
-void readAnnotationV2(QDataStream &stream, MapAnnotationStyle &value)
-{
-    readValue(stream, value.text_size);
-    readValue(stream, value.show_background);
-    readValue(stream, value.visible);
-    value.show_on_map = true;
-    value.height_above_ground_m = 0.0;
-}
-void writeAnnotationV2(QDataStream &stream, const MapAnnotation &value)
-{
-    writeValue(stream, value.uuid);
-    writeValue(stream, value.text);
-    writeValue(stream, value.position_wgs84);
-    stream << static_cast<quint8>(value.anchor.has_value());
-    if (value.anchor)
-        writeAnnotationV2(stream, *value.anchor);
-    writeAnnotationV2(stream, value.style);
-}
-void readAnnotationV2(QDataStream &stream, MapAnnotation &value)
-{
-    readValue(stream, value.uuid);
-    readValue(stream, value.text);
-    readValue(stream, value.position_wgs84);
-    quint8 present = 0;
-    stream >> present;
-    if (present > 1)
-        stream.setStatus(QDataStream::ReadCorruptData);
-    else if (present == 1 && stream.status() == QDataStream::Ok)
-    {
-        MapAnnotationAnchor anchor;
-        readAnnotationV2(stream, anchor);
-        if (stream.status() == QDataStream::Ok)
-            value.anchor = std::move(anchor);
-    }
-    else
-        value.anchor.reset();
-    readAnnotationV2(stream, value.style);
-}
-
-// v3 nested anchor includes its fraction, but the style is still the
-// four-field v3 style. Height never changes previous canonical bytes.
-void writeAnnotationV3(QDataStream &stream, const MapAnnotationAnchor &value)
-{
-    writeStruct(stream, value);
-}
-void readAnnotationV3(QDataStream &stream, MapAnnotationAnchor &value)
-{
-    readStruct(stream, value);
-}
-void writeAnnotationV3(QDataStream &stream, const MapAnnotationStyle &value)
-{
-    writeAnnotationV2(stream, value);
-    writeValue(stream, value.show_on_map);
-}
-void readAnnotationV3(QDataStream &stream, MapAnnotationStyle &value)
-{
-    readAnnotationV2(stream, value);
-    readValue(stream, value.show_on_map);
-}
-void writeAnnotationV3(QDataStream &stream, const MapAnnotation &value)
-{
-    writeValue(stream, value.uuid);
-    writeValue(stream, value.text);
-    writeValue(stream, value.position_wgs84);
-    writeValue(stream, value.anchor);
-    writeAnnotationV3(stream, value.style);
-}
-void readAnnotationV3(QDataStream &stream, MapAnnotation &value)
-{
-    readValue(stream, value.uuid);
-    readValue(stream, value.text);
-    readValue(stream, value.position_wgs84);
-    readValue(stream, value.anchor);
-    readAnnotationV3(stream, value.style);
-}
-
-template<typename T> QByteArray encodeTyped(const T &value, const QString &type_name)
-{
-    QByteArray bytes;
-    QDataStream stream(&bytes, QIODevice::WriteOnly);
-    stream.setVersion(QDataStream::Qt_6_0);
-    stream.setByteOrder(QDataStream::BigEndian);
-    stream.setFloatingPointPrecision(QDataStream::DoublePrecision);
-    if constexpr (hasAnnotationExtension<T>)
-    {
-        const quint32 format = annotationFormat(value);
-        stream << codec_magic << format << type_name;
-        if (format == codec_format)
-            writeAnnotationV2(stream, value);
-        else if (format == annotation_extended_format)
-            writeAnnotationV3(stream, value);
-        else
-            writeStruct(stream, value);
-    }
-    else
-    {
-        stream << codec_magic << codec_format << type_name;
-        writeStruct(stream, value);
-    }
-    return stream.status() == QDataStream::Ok ? bytes : QByteArray();
-}
-
-template<typename T> std::optional<T> decodeTyped(const QByteArray &bytes,
-                                                   const QString &type_name, QString *error)
-{
-    // QDataStream protects against truncated values. Cap external payloads
-    // before allocating containers; reject trailing bytes and mismatched tags.
-    if (bytes.size() > 256 * 1024 * 1024)
-    {
-        if (error) *error = QStringLiteral("Model payload exceeds 256 MiB limit");
-        return std::nullopt;
-    }
-    QDataStream stream(bytes);
-    stream.setVersion(QDataStream::Qt_6_0);
-    stream.setByteOrder(QDataStream::BigEndian);
-    stream.setFloatingPointPrecision(QDataStream::DoublePrecision);
-    quint32 magic = 0;
-    quint32 format = 0;
-    QString stored_type;
-    stream >> magic >> format >> stored_type;
-    if (stream.status() != QDataStream::Ok || magic != codec_magic ||
-        (format != codec_format && !(hasAnnotationExtension<T> && format == annotation_extended_format)
-            && !(hasAnnotationHeight<T> && format == annotation_height_format)) ||
-        stored_type != type_name)
-    {
-        if (error) *error = QStringLiteral("Invalid model type or unsupported codec format");
-        return std::nullopt;
-    }
-    T value{};
-    if constexpr (hasAnnotationExtension<T>)
-    {
-        if (format == codec_format)
-            readAnnotationV2(stream, value);
-        else if (format == annotation_extended_format)
-            readAnnotationV3(stream, value);
-        else
-            readStruct(stream, value);
-        // Exactly one canonical format per value.
-        if (stream.status() == QDataStream::Ok && annotationFormat(value) != format)
-            stream.setStatus(QDataStream::ReadCorruptData);
-    }
-    else
-        readStruct(stream, value);
-    if (stream.status() != QDataStream::Ok || !stream.atEnd())
-    {
-        if (error) *error = QStringLiteral("Truncated, corrupted or extended model data, a non-finite number, an undeclared enumerator or an entity collection not in ascending UUID order");
-        return std::nullopt;
-    }
-    return value;
-}
-
-void writeStruct(QDataStream &stream, const MapAnnotation &value)
-{
-    writeValue(stream, value.uuid);
-    writeValue(stream, value.text);
-    writeValue(stream, value.position_wgs84);
-    writeValue(stream, value.anchor);
-    writeValue(stream, value.style);
-}
-void readStruct(QDataStream &stream, MapAnnotation &value)
-{
-    readValue(stream, value.uuid);
-    readValue(stream, value.text);
-    readValue(stream, value.position_wgs84);
-    readValue(stream, value.anchor);
-    readValue(stream, value.style);
-}
-void writeStruct(QDataStream &stream, const MapAnnotationAnchor &value)
-{
-    writeValue(stream, value.entity_uuid);
-    writeValue(stream, value.entity_type);
-    writeValue(stream, value.offset_east_m);
-    writeValue(stream, value.offset_north_m);
-    writeValue(stream, value.link_fraction);
-}
-void readStruct(QDataStream &stream, MapAnnotationAnchor &value)
-{
-    readValue(stream, value.entity_uuid);
-    readValue(stream, value.entity_type);
-    readValue(stream, value.offset_east_m);
-    readValue(stream, value.offset_north_m);
-    readValue(stream, value.link_fraction);
-}
-void writeStruct(QDataStream &stream, const MapAnnotationLayer &value)
-{
-    writeValue(stream, value.uuid);
-    writeValue(stream, value.domain);
-    writeValue(stream, value.owner_network_uuid);
-}
-void readStruct(QDataStream &stream, MapAnnotationLayer &value)
-{
-    readValue(stream, value.uuid);
-    readValue(stream, value.domain);
-    readValue(stream, value.owner_network_uuid);
-}
-void writeStruct(QDataStream &stream, const MapAnnotationStyle &value)
-{
-    writeValue(stream, value.text_size);
-    writeValue(stream, value.show_background);
-    writeValue(stream, value.visible);
-    writeValue(stream, value.show_on_map);
-    writeValue(stream, value.height_above_ground_m);
-}
-void readStruct(QDataStream &stream, MapAnnotationStyle &value)
-{
-    readValue(stream, value.text_size);
-    readValue(stream, value.show_background);
-    readValue(stream, value.visible);
-    readValue(stream, value.show_on_map);
-    readValue(stream, value.height_above_ground_m);
-}
-
-void writeStruct(QDataStream &stream, const CoordinateWGS84 &value)
-{
-    writeValue(stream, value.longitude_deg);
-    writeValue(stream, value.latitude_deg);
-    writeValue(stream, value.altitude_m);
-}
-void readStruct(QDataStream &stream, CoordinateWGS84 &value)
-{
-    readValue(stream, value.longitude_deg);
-    readValue(stream, value.latitude_deg);
-    readValue(stream, value.altitude_m);
-}
-
-void writeStruct(QDataStream &stream, const EntityMetadata &value)
-{
-    writeValue(stream, value.enabled);
-    writeValue(stream, value.model_role);
-    writeValue(stream, value.date_added);
-    writeValue(stream, value.date_installed);
-    writeValue(stream, value.description);
-    writeValue(stream, value.comment);
-    writeValue(stream, value.tags);
-}
-void readStruct(QDataStream &stream, EntityMetadata &value)
-{
-    readValue(stream, value.enabled);
-    readValue(stream, value.model_role);
-    readValue(stream, value.date_added);
-    readValue(stream, value.date_installed);
-    readValue(stream, value.description);
-    readValue(stream, value.comment);
-    readValue(stream, value.tags);
-}
-
-void writeStruct(QDataStream &stream, const HydraulicControlLinkSetting &value)
+void writeStruct(CodecStream &stream, const HydraulicControlLinkSetting &value)
 {
     writeValue(stream, value.pump_speed_ratio);
     writeValue(stream, value.valve_pressure_head_m);
@@ -673,7 +47,7 @@ void writeStruct(QDataStream &stream, const HydraulicControlLinkSetting &value)
     writeValue(stream, value.valve_loss_coefficient);
     writeValue(stream, value.valve_position_percent);
 }
-void readStruct(QDataStream &stream, HydraulicControlLinkSetting &value)
+void readStruct(CodecStream &stream, HydraulicControlLinkSetting &value)
 {
     readValue(stream, value.pump_speed_ratio);
     readValue(stream, value.valve_pressure_head_m);
@@ -682,7 +56,7 @@ void readStruct(QDataStream &stream, HydraulicControlLinkSetting &value)
     readValue(stream, value.valve_position_percent);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicControlRule &value)
+void writeStruct(CodecStream &stream, const HydraulicControlRule &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
@@ -692,7 +66,7 @@ void writeStruct(QDataStream &stream, const HydraulicControlRule &value)
     writeValue(stream, value.priority);
     writeValue(stream, value.enabled);
 }
-void readStruct(QDataStream &stream, HydraulicControlRule &value)
+void readStruct(CodecStream &stream, HydraulicControlRule &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -703,20 +77,20 @@ void readStruct(QDataStream &stream, HydraulicControlRule &value)
     readValue(stream, value.enabled);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicControlRuleAction &value)
+void writeStruct(CodecStream &stream, const HydraulicControlRuleAction &value)
 {
     writeValue(stream, value.link_uuid);
     writeValue(stream, value.status);
     writeValue(stream, value.setting);
 }
-void readStruct(QDataStream &stream, HydraulicControlRuleAction &value)
+void readStruct(CodecStream &stream, HydraulicControlRuleAction &value)
 {
     readValue(stream, value.link_uuid);
     readValue(stream, value.status);
     readValue(stream, value.setting);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicControlRulePremise &value)
+void writeStruct(CodecStream &stream, const HydraulicControlRulePremise &value)
 {
     writeValue(stream, value.logical_operator);
     writeValue(stream, value.object);
@@ -736,7 +110,7 @@ void writeStruct(QDataStream &stream, const HydraulicControlRulePremise &value)
     writeValue(stream, value.fill_time_s);
     writeValue(stream, value.drain_time_s);
 }
-void readStruct(QDataStream &stream, HydraulicControlRulePremise &value)
+void readStruct(CodecStream &stream, HydraulicControlRulePremise &value)
 {
     readValue(stream, value.logical_operator);
     readValue(stream, value.object);
@@ -757,7 +131,7 @@ void readStruct(QDataStream &stream, HydraulicControlRulePremise &value)
     readValue(stream, value.drain_time_s);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicControlSimple &value)
+void writeStruct(CodecStream &stream, const HydraulicControlSimple &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
@@ -772,7 +146,7 @@ void writeStruct(QDataStream &stream, const HydraulicControlSimple &value)
     writeValue(stream, value.trigger_time_of_day_s);
     writeValue(stream, value.enabled);
 }
-void readStruct(QDataStream &stream, HydraulicControlSimple &value)
+void readStruct(CodecStream &stream, HydraulicControlSimple &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -788,14 +162,14 @@ void readStruct(QDataStream &stream, HydraulicControlSimple &value)
     readValue(stream, value.enabled);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicCurveGeneric &value)
+void writeStruct(CodecStream &stream, const HydraulicCurveGeneric &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
     writeValue(stream, value.points);
     writeValue(stream, value.comment);
 }
-void readStruct(QDataStream &stream, HydraulicCurveGeneric &value)
+void readStruct(CodecStream &stream, HydraulicCurveGeneric &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -803,25 +177,25 @@ void readStruct(QDataStream &stream, HydraulicCurveGeneric &value)
     readValue(stream, value.comment);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicCurveGenericPoint &value)
+void writeStruct(CodecStream &stream, const HydraulicCurveGenericPoint &value)
 {
     writeValue(stream, value.x);
     writeValue(stream, value.y);
 }
-void readStruct(QDataStream &stream, HydraulicCurveGenericPoint &value)
+void readStruct(CodecStream &stream, HydraulicCurveGenericPoint &value)
 {
     readValue(stream, value.x);
     readValue(stream, value.y);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicCurvePumpEfficiency &value)
+void writeStruct(CodecStream &stream, const HydraulicCurvePumpEfficiency &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
     writeValue(stream, value.points);
     writeValue(stream, value.comment);
 }
-void readStruct(QDataStream &stream, HydraulicCurvePumpEfficiency &value)
+void readStruct(CodecStream &stream, HydraulicCurvePumpEfficiency &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -829,25 +203,25 @@ void readStruct(QDataStream &stream, HydraulicCurvePumpEfficiency &value)
     readValue(stream, value.comment);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicCurvePumpEfficiencyPoint &value)
+void writeStruct(CodecStream &stream, const HydraulicCurvePumpEfficiencyPoint &value)
 {
     writeValue(stream, value.flow_m3_per_h);
     writeValue(stream, value.efficiency_percent);
 }
-void readStruct(QDataStream &stream, HydraulicCurvePumpEfficiencyPoint &value)
+void readStruct(CodecStream &stream, HydraulicCurvePumpEfficiencyPoint &value)
 {
     readValue(stream, value.flow_m3_per_h);
     readValue(stream, value.efficiency_percent);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicCurvePumpHead &value)
+void writeStruct(CodecStream &stream, const HydraulicCurvePumpHead &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
     writeValue(stream, value.points);
     writeValue(stream, value.comment);
 }
-void readStruct(QDataStream &stream, HydraulicCurvePumpHead &value)
+void readStruct(CodecStream &stream, HydraulicCurvePumpHead &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -855,25 +229,25 @@ void readStruct(QDataStream &stream, HydraulicCurvePumpHead &value)
     readValue(stream, value.comment);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicCurvePumpHeadPoint &value)
+void writeStruct(CodecStream &stream, const HydraulicCurvePumpHeadPoint &value)
 {
     writeValue(stream, value.flow_m3_per_h);
     writeValue(stream, value.head_gain_m);
 }
-void readStruct(QDataStream &stream, HydraulicCurvePumpHeadPoint &value)
+void readStruct(CodecStream &stream, HydraulicCurvePumpHeadPoint &value)
 {
     readValue(stream, value.flow_m3_per_h);
     readValue(stream, value.head_gain_m);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicCurveTankVolume &value)
+void writeStruct(CodecStream &stream, const HydraulicCurveTankVolume &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
     writeValue(stream, value.points);
     writeValue(stream, value.comment);
 }
-void readStruct(QDataStream &stream, HydraulicCurveTankVolume &value)
+void readStruct(CodecStream &stream, HydraulicCurveTankVolume &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -881,25 +255,25 @@ void readStruct(QDataStream &stream, HydraulicCurveTankVolume &value)
     readValue(stream, value.comment);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicCurveTankVolumePoint &value)
+void writeStruct(CodecStream &stream, const HydraulicCurveTankVolumePoint &value)
 {
     writeValue(stream, value.water_level_m);
     writeValue(stream, value.volume_m3);
 }
-void readStruct(QDataStream &stream, HydraulicCurveTankVolumePoint &value)
+void readStruct(CodecStream &stream, HydraulicCurveTankVolumePoint &value)
 {
     readValue(stream, value.water_level_m);
     readValue(stream, value.volume_m3);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicCurveValveCharacteristic &value)
+void writeStruct(CodecStream &stream, const HydraulicCurveValveCharacteristic &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
     writeValue(stream, value.points);
     writeValue(stream, value.comment);
 }
-void readStruct(QDataStream &stream, HydraulicCurveValveCharacteristic &value)
+void readStruct(CodecStream &stream, HydraulicCurveValveCharacteristic &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -907,25 +281,25 @@ void readStruct(QDataStream &stream, HydraulicCurveValveCharacteristic &value)
     readValue(stream, value.comment);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicCurveValveCharacteristicPoint &value)
+void writeStruct(CodecStream &stream, const HydraulicCurveValveCharacteristicPoint &value)
 {
     writeValue(stream, value.position_percent);
     writeValue(stream, value.relative_flow_percent);
 }
-void readStruct(QDataStream &stream, HydraulicCurveValveCharacteristicPoint &value)
+void readStruct(CodecStream &stream, HydraulicCurveValveCharacteristicPoint &value)
 {
     readValue(stream, value.position_percent);
     readValue(stream, value.relative_flow_percent);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicCurveValveHeadloss &value)
+void writeStruct(CodecStream &stream, const HydraulicCurveValveHeadloss &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
     writeValue(stream, value.points);
     writeValue(stream, value.comment);
 }
-void readStruct(QDataStream &stream, HydraulicCurveValveHeadloss &value)
+void readStruct(CodecStream &stream, HydraulicCurveValveHeadloss &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -933,18 +307,18 @@ void readStruct(QDataStream &stream, HydraulicCurveValveHeadloss &value)
     readValue(stream, value.comment);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicCurveValveHeadlossPoint &value)
+void writeStruct(CodecStream &stream, const HydraulicCurveValveHeadlossPoint &value)
 {
     writeValue(stream, value.flow_m3_per_h);
     writeValue(stream, value.head_loss_m);
 }
-void readStruct(QDataStream &stream, HydraulicCurveValveHeadlossPoint &value)
+void readStruct(CodecStream &stream, HydraulicCurveValveHeadlossPoint &value)
 {
     readValue(stream, value.flow_m3_per_h);
     readValue(stream, value.head_loss_m);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicDemand &value)
+void writeStruct(CodecStream &stream, const HydraulicDemand &value)
 {
     writeValue(stream, value.category_name);
     writeValue(stream, value.base_demand_m3_per_h);
@@ -953,7 +327,7 @@ void writeStruct(QDataStream &stream, const HydraulicDemand &value)
     writeValue(stream, value.source_method);
     writeValue(stream, value.note);
 }
-void readStruct(QDataStream &stream, HydraulicDemand &value)
+void readStruct(CodecStream &stream, HydraulicDemand &value)
 {
     readValue(stream, value.category_name);
     readValue(stream, value.base_demand_m3_per_h);
@@ -963,7 +337,7 @@ void readStruct(QDataStream &stream, HydraulicDemand &value)
     readValue(stream, value.note);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicDemandPoint &value)
+void writeStruct(CodecStream &stream, const HydraulicDemandPoint &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
@@ -973,7 +347,7 @@ void writeStruct(QDataStream &stream, const HydraulicDemandPoint &value)
     writeValue(stream, value.meter);
     writeValue(stream, value.metadata);
 }
-void readStruct(QDataStream &stream, HydraulicDemandPoint &value)
+void readStruct(CodecStream &stream, HydraulicDemandPoint &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -984,7 +358,7 @@ void readStruct(QDataStream &stream, HydraulicDemandPoint &value)
     readValue(stream, value.metadata);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicDemandPointAttachment &value)
+void writeStruct(CodecStream &stream, const HydraulicDemandPointAttachment &value)
 {
     writeValue(stream, value.type);
     writeValue(stream, value.pipe_uuid);
@@ -993,7 +367,7 @@ void writeStruct(QDataStream &stream, const HydraulicDemandPointAttachment &valu
     writeValue(stream, value.pipe_assigned_junction_uuid);
     writeValue(stream, value.junction_uuid);
 }
-void readStruct(QDataStream &stream, HydraulicDemandPointAttachment &value)
+void readStruct(CodecStream &stream, HydraulicDemandPointAttachment &value)
 {
     readValue(stream, value.type);
     readValue(stream, value.pipe_uuid);
@@ -1003,7 +377,7 @@ void readStruct(QDataStream &stream, HydraulicDemandPointAttachment &value)
     readValue(stream, value.junction_uuid);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicLinkPipe &value)
+void writeStruct(CodecStream &stream, const HydraulicLinkPipe &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
@@ -1028,7 +402,7 @@ void writeStruct(QDataStream &stream, const HydraulicLinkPipe &value)
     writeValue(stream, value.leak_area_expansion_per_pressure_head_mm2_per_m);
     writeValue(stream, value.metadata);
 }
-void readStruct(QDataStream &stream, HydraulicLinkPipe &value)
+void readStruct(CodecStream &stream, HydraulicLinkPipe &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -1054,7 +428,7 @@ void readStruct(QDataStream &stream, HydraulicLinkPipe &value)
     readValue(stream, value.metadata);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicLinkPump &value)
+void writeStruct(CodecStream &stream, const HydraulicLinkPump &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
@@ -1075,7 +449,7 @@ void writeStruct(QDataStream &stream, const HydraulicLinkPump &value)
     writeValue(stream, value.price_pattern_uuid);
     writeValue(stream, value.metadata);
 }
-void readStruct(QDataStream &stream, HydraulicLinkPump &value)
+void readStruct(CodecStream &stream, HydraulicLinkPump &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -1097,7 +471,7 @@ void readStruct(QDataStream &stream, HydraulicLinkPump &value)
     readValue(stream, value.metadata);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicLinkValve &value)
+void writeStruct(CodecStream &stream, const HydraulicLinkValve &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
@@ -1116,7 +490,7 @@ void writeStruct(QDataStream &stream, const HydraulicLinkValve &value)
     writeValue(stream, value.minor_loss_coefficient);
     writeValue(stream, value.metadata);
 }
-void readStruct(QDataStream &stream, HydraulicLinkValve &value)
+void readStruct(CodecStream &stream, HydraulicLinkValve &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -1136,16 +510,16 @@ void readStruct(QDataStream &stream, HydraulicLinkValve &value)
     readValue(stream, value.metadata);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicLinkVertex &value)
+void writeStruct(CodecStream &stream, const HydraulicLinkVertex &value)
 {
     writeValue(stream, value.coordinate_wgs84);
 }
-void readStruct(QDataStream &stream, HydraulicLinkVertex &value)
+void readStruct(CodecStream &stream, HydraulicLinkVertex &value)
 {
     readValue(stream, value.coordinate_wgs84);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicMapBackdrop &value)
+void writeStruct(CodecStream &stream, const HydraulicMapBackdrop &value)
 {
     writeValue(stream, value.enabled);
     writeValue(stream, value.lower_left_wgs84);
@@ -1154,7 +528,7 @@ void writeStruct(QDataStream &stream, const HydraulicMapBackdrop &value)
     writeValue(stream, value.offset_longitude_deg);
     writeValue(stream, value.offset_latitude_deg);
 }
-void readStruct(QDataStream &stream, HydraulicMapBackdrop &value)
+void readStruct(CodecStream &stream, HydraulicMapBackdrop &value)
 {
     readValue(stream, value.enabled);
     readValue(stream, value.lower_left_wgs84);
@@ -1164,31 +538,31 @@ void readStruct(QDataStream &stream, HydraulicMapBackdrop &value)
     readValue(stream, value.offset_latitude_deg);
 }
 
-void writeStruct(QDataStream &stream, const NetworkPresentationUnit &value)
+void writeStruct(CodecStream &stream, const NetworkPresentationUnit &value)
 {
     writeValue(stream, value.quantity);
     writeValue(stream, value.unit);
 }
-void readStruct(QDataStream &stream, NetworkPresentationUnit &value)
+void readStruct(CodecStream &stream, NetworkPresentationUnit &value)
 {
     readValue(stream, value.quantity);
     readValue(stream, value.unit);
 }
 
-void writeStruct(QDataStream &stream, const NetworkPresentationUnits &value)
+void writeStruct(CodecStream &stream, const NetworkPresentationUnits &value)
 {
     writeValue(stream, value.name);
     writeValue(stream, value.derived_from_profile);
     writeValue(stream, value.units);
 }
-void readStruct(QDataStream &stream, NetworkPresentationUnits &value)
+void readStruct(CodecStream &stream, NetworkPresentationUnits &value)
 {
     readValue(stream, value.name);
     readValue(stream, value.derived_from_profile);
     readValue(stream, value.units);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicNodeJunction &value)
+void writeStruct(CodecStream &stream, const HydraulicNodeJunction &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
@@ -1204,7 +578,7 @@ void writeStruct(QDataStream &stream, const HydraulicNodeJunction &value)
     writeValue(stream, value.quality_source);
     writeValue(stream, value.metadata);
 }
-void readStruct(QDataStream &stream, HydraulicNodeJunction &value)
+void readStruct(CodecStream &stream, HydraulicNodeJunction &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -1221,25 +595,25 @@ void readStruct(QDataStream &stream, HydraulicNodeJunction &value)
     readValue(stream, value.metadata);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicNodeJunctionEmitter &value)
+void writeStruct(CodecStream &stream, const HydraulicNodeJunctionEmitter &value)
 {
     writeValue(stream, value.coefficient);
     writeValue(stream, value.pressure_exponent);
 }
-void readStruct(QDataStream &stream, HydraulicNodeJunctionEmitter &value)
+void readStruct(CodecStream &stream, HydraulicNodeJunctionEmitter &value)
 {
     readValue(stream, value.coefficient);
     readValue(stream, value.pressure_exponent);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicNodeQualitySource &value)
+void writeStruct(CodecStream &stream, const HydraulicNodeQualitySource &value)
 {
     writeValue(stream, value.type);
     writeValue(stream, value.chemical_concentration_mg_per_l);
     writeValue(stream, value.chemical_mass_flow_mg_per_min);
     writeValue(stream, value.pattern_uuid);
 }
-void readStruct(QDataStream &stream, HydraulicNodeQualitySource &value)
+void readStruct(CodecStream &stream, HydraulicNodeQualitySource &value)
 {
     readValue(stream, value.type);
     readValue(stream, value.chemical_concentration_mg_per_l);
@@ -1247,7 +621,7 @@ void readStruct(QDataStream &stream, HydraulicNodeQualitySource &value)
     readValue(stream, value.pattern_uuid);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicNodeReservoir &value)
+void writeStruct(CodecStream &stream, const HydraulicNodeReservoir &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
@@ -1263,7 +637,7 @@ void writeStruct(QDataStream &stream, const HydraulicNodeReservoir &value)
     writeValue(stream, value.quality_source);
     writeValue(stream, value.metadata);
 }
-void readStruct(QDataStream &stream, HydraulicNodeReservoir &value)
+void readStruct(CodecStream &stream, HydraulicNodeReservoir &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -1280,7 +654,7 @@ void readStruct(QDataStream &stream, HydraulicNodeReservoir &value)
     readValue(stream, value.metadata);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicNodeTank &value)
+void writeStruct(CodecStream &stream, const HydraulicNodeTank &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
@@ -1308,7 +682,7 @@ void writeStruct(QDataStream &stream, const HydraulicNodeTank &value)
     writeValue(stream, value.bulk_reaction);
     writeValue(stream, value.metadata);
 }
-void readStruct(QDataStream &stream, HydraulicNodeTank &value)
+void readStruct(CodecStream &stream, HydraulicNodeTank &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -1337,14 +711,14 @@ void readStruct(QDataStream &stream, HydraulicNodeTank &value)
     readValue(stream, value.metadata);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicPatternTime &value)
+void writeStruct(CodecStream &stream, const HydraulicPatternTime &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
     writeValue(stream, value.multipliers);
     writeValue(stream, value.comment);
 }
-void readStruct(QDataStream &stream, HydraulicPatternTime &value)
+void readStruct(CodecStream &stream, HydraulicPatternTime &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -1352,14 +726,14 @@ void readStruct(QDataStream &stream, HydraulicPatternTime &value)
     readValue(stream, value.comment);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicPipeMaterial &value)
+void writeStruct(CodecStream &stream, const HydraulicPipeMaterial &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
     writeValue(stream, value.description);
     writeValue(stream, value.roughness_by_age);
 }
-void readStruct(QDataStream &stream, HydraulicPipeMaterial &value)
+void readStruct(CodecStream &stream, HydraulicPipeMaterial &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -1367,14 +741,14 @@ void readStruct(QDataStream &stream, HydraulicPipeMaterial &value)
     readValue(stream, value.roughness_by_age);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicPipeMaterialRoughnessAtAge &value)
+void writeStruct(CodecStream &stream, const HydraulicPipeMaterialRoughnessAtAge &value)
 {
     writeValue(stream, value.age_years);
     writeValue(stream, value.roughness_hazen_williams);
     writeValue(stream, value.roughness_darcy_weisbach_mm);
     writeValue(stream, value.roughness_chezy_manning);
 }
-void readStruct(QDataStream &stream, HydraulicPipeMaterialRoughnessAtAge &value)
+void readStruct(CodecStream &stream, HydraulicPipeMaterialRoughnessAtAge &value)
 {
     readValue(stream, value.age_years);
     readValue(stream, value.roughness_hazen_williams);
@@ -1382,25 +756,25 @@ void readStruct(QDataStream &stream, HydraulicPipeMaterialRoughnessAtAge &value)
     readValue(stream, value.roughness_chezy_manning);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportField &value)
+void writeStruct(CodecStream &stream, const HydraulicSimulationReportField &value)
 {
     writeValue(stream, value.enabled);
     writeValue(stream, value.precision);
 }
-void readStruct(QDataStream &stream, HydraulicSimulationReportField &value)
+void readStruct(CodecStream &stream, HydraulicSimulationReportField &value)
 {
     readValue(stream, value.enabled);
     readValue(stream, value.precision);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportFieldFrictionFactor &value)
+void writeStruct(CodecStream &stream, const HydraulicSimulationReportFieldFrictionFactor &value)
 {
     writeValue(stream, value.enabled);
     writeValue(stream, value.precision);
     writeValue(stream, value.below_friction_factor);
     writeValue(stream, value.above_friction_factor);
 }
-void readStruct(QDataStream &stream, HydraulicSimulationReportFieldFrictionFactor &value)
+void readStruct(CodecStream &stream, HydraulicSimulationReportFieldFrictionFactor &value)
 {
     readValue(stream, value.enabled);
     readValue(stream, value.precision);
@@ -1408,14 +782,14 @@ void readStruct(QDataStream &stream, HydraulicSimulationReportFieldFrictionFacto
     readValue(stream, value.above_friction_factor);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportFieldM &value)
+void writeStruct(CodecStream &stream, const HydraulicSimulationReportFieldM &value)
 {
     writeValue(stream, value.enabled);
     writeValue(stream, value.precision);
     writeValue(stream, value.below_m);
     writeValue(stream, value.above_m);
 }
-void readStruct(QDataStream &stream, HydraulicSimulationReportFieldM &value)
+void readStruct(CodecStream &stream, HydraulicSimulationReportFieldM &value)
 {
     readValue(stream, value.enabled);
     readValue(stream, value.precision);
@@ -1423,14 +797,14 @@ void readStruct(QDataStream &stream, HydraulicSimulationReportFieldM &value)
     readValue(stream, value.above_m);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportFieldM3PerH &value)
+void writeStruct(CodecStream &stream, const HydraulicSimulationReportFieldM3PerH &value)
 {
     writeValue(stream, value.enabled);
     writeValue(stream, value.precision);
     writeValue(stream, value.below_m3_per_h);
     writeValue(stream, value.above_m3_per_h);
 }
-void readStruct(QDataStream &stream, HydraulicSimulationReportFieldM3PerH &value)
+void readStruct(CodecStream &stream, HydraulicSimulationReportFieldM3PerH &value)
 {
     readValue(stream, value.enabled);
     readValue(stream, value.precision);
@@ -1438,14 +812,14 @@ void readStruct(QDataStream &stream, HydraulicSimulationReportFieldM3PerH &value
     readValue(stream, value.above_m3_per_h);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportFieldMPerKm &value)
+void writeStruct(CodecStream &stream, const HydraulicSimulationReportFieldMPerKm &value)
 {
     writeValue(stream, value.enabled);
     writeValue(stream, value.precision);
     writeValue(stream, value.below_m_per_km);
     writeValue(stream, value.above_m_per_km);
 }
-void readStruct(QDataStream &stream, HydraulicSimulationReportFieldMPerKm &value)
+void readStruct(CodecStream &stream, HydraulicSimulationReportFieldMPerKm &value)
 {
     readValue(stream, value.enabled);
     readValue(stream, value.precision);
@@ -1453,14 +827,14 @@ void readStruct(QDataStream &stream, HydraulicSimulationReportFieldMPerKm &value
     readValue(stream, value.above_m_per_km);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportFieldMPerS &value)
+void writeStruct(CodecStream &stream, const HydraulicSimulationReportFieldMPerS &value)
 {
     writeValue(stream, value.enabled);
     writeValue(stream, value.precision);
     writeValue(stream, value.below_m_per_s);
     writeValue(stream, value.above_m_per_s);
 }
-void readStruct(QDataStream &stream, HydraulicSimulationReportFieldMPerS &value)
+void readStruct(CodecStream &stream, HydraulicSimulationReportFieldMPerS &value)
 {
     readValue(stream, value.enabled);
     readValue(stream, value.precision);
@@ -1468,14 +842,14 @@ void readStruct(QDataStream &stream, HydraulicSimulationReportFieldMPerS &value)
     readValue(stream, value.above_m_per_s);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportFieldMm &value)
+void writeStruct(CodecStream &stream, const HydraulicSimulationReportFieldMm &value)
 {
     writeValue(stream, value.enabled);
     writeValue(stream, value.precision);
     writeValue(stream, value.below_mm);
     writeValue(stream, value.above_mm);
 }
-void readStruct(QDataStream &stream, HydraulicSimulationReportFieldMm &value)
+void readStruct(CodecStream &stream, HydraulicSimulationReportFieldMm &value)
 {
     readValue(stream, value.enabled);
     readValue(stream, value.precision);
@@ -1483,7 +857,7 @@ void readStruct(QDataStream &stream, HydraulicSimulationReportFieldMm &value)
     readValue(stream, value.above_mm);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportLinkFields &value)
+void writeStruct(CodecStream &stream, const HydraulicSimulationReportLinkFields &value)
 {
     writeValue(stream, value.length);
     writeValue(stream, value.diameter);
@@ -1495,7 +869,7 @@ void writeStruct(QDataStream &stream, const HydraulicSimulationReportLinkFields 
     writeValue(stream, value.reaction);
     writeValue(stream, value.friction);
 }
-void readStruct(QDataStream &stream, HydraulicSimulationReportLinkFields &value)
+void readStruct(CodecStream &stream, HydraulicSimulationReportLinkFields &value)
 {
     readValue(stream, value.length);
     readValue(stream, value.diameter);
@@ -1508,7 +882,7 @@ void readStruct(QDataStream &stream, HydraulicSimulationReportLinkFields &value)
     readValue(stream, value.friction);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportNodeFields &value)
+void writeStruct(CodecStream &stream, const HydraulicSimulationReportNodeFields &value)
 {
     writeValue(stream, value.elevation);
     writeValue(stream, value.demand);
@@ -1516,7 +890,7 @@ void writeStruct(QDataStream &stream, const HydraulicSimulationReportNodeFields 
     writeValue(stream, value.pressure);
     writeValue(stream, value.quality);
 }
-void readStruct(QDataStream &stream, HydraulicSimulationReportNodeFields &value)
+void readStruct(CodecStream &stream, HydraulicSimulationReportNodeFields &value)
 {
     readValue(stream, value.elevation);
     readValue(stream, value.demand);
@@ -1525,7 +899,7 @@ void readStruct(QDataStream &stream, HydraulicSimulationReportNodeFields &value)
     readValue(stream, value.quality);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportOptions &value)
+void writeStruct(CodecStream &stream, const HydraulicSimulationReportOptions &value)
 {
     writeValue(stream, value.page_size);
     writeValue(stream, value.status);
@@ -1538,7 +912,7 @@ void writeStruct(QDataStream &stream, const HydraulicSimulationReportOptions &va
     writeValue(stream, value.fields_link);
     writeValue(stream, value.backend_commands);
 }
-void readStruct(QDataStream &stream, HydraulicSimulationReportOptions &value)
+void readStruct(CodecStream &stream, HydraulicSimulationReportOptions &value)
 {
     readValue(stream, value.page_size);
     readValue(stream, value.status);
@@ -1552,18 +926,18 @@ void readStruct(QDataStream &stream, HydraulicSimulationReportOptions &value)
     readValue(stream, value.backend_commands);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicSimulationReportSelection &value)
+void writeStruct(CodecStream &stream, const HydraulicSimulationReportSelection &value)
 {
     writeValue(stream, value.mode);
     writeValue(stream, value.uuids);
 }
-void readStruct(QDataStream &stream, HydraulicSimulationReportSelection &value)
+void readStruct(CodecStream &stream, HydraulicSimulationReportSelection &value)
 {
     readValue(stream, value.mode);
     readValue(stream, value.uuids);
 }
 
-void writeStruct(QDataStream &stream, const HydraulicSolverOptions &value)
+void writeStruct(CodecStream &stream, const HydraulicSolverOptions &value)
 {
     writeValue(stream, value.headloss_formula);
     writeValue(stream, value.demand_model);
@@ -1585,7 +959,7 @@ void writeStruct(QDataStream &stream, const HydraulicSolverOptions &value)
     writeValue(stream, value.specific_gravity);
     writeValue(stream, value.relative_viscosity);
 }
-void readStruct(QDataStream &stream, HydraulicSolverOptions &value)
+void readStruct(CodecStream &stream, HydraulicSolverOptions &value)
 {
     readValue(stream, value.headloss_formula);
     readValue(stream, value.demand_model);
@@ -1608,44 +982,44 @@ void readStruct(QDataStream &stream, HydraulicSolverOptions &value)
     readValue(stream, value.relative_viscosity);
 }
 
-void writeStruct(QDataStream &stream, const MultiSpeciesConstant &value)
+void writeStruct(CodecStream &stream, const MultiSpeciesConstant &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
     writeValue(stream, value.value);
 }
-void readStruct(QDataStream &stream, MultiSpeciesConstant &value)
+void readStruct(CodecStream &stream, MultiSpeciesConstant &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
     readValue(stream, value.value);
 }
 
-void writeStruct(QDataStream &stream, const MultiSpeciesGlobalInitialQuality &value)
+void writeStruct(CodecStream &stream, const MultiSpeciesGlobalInitialQuality &value)
 {
     writeValue(stream, value.species_uuid);
     writeValue(stream, value.value);
 }
-void readStruct(QDataStream &stream, MultiSpeciesGlobalInitialQuality &value)
+void readStruct(CodecStream &stream, MultiSpeciesGlobalInitialQuality &value)
 {
     readValue(stream, value.species_uuid);
     readValue(stream, value.value);
 }
 
-void writeStruct(QDataStream &stream, const MultiSpeciesNodeInitialQuality &value)
+void writeStruct(CodecStream &stream, const MultiSpeciesNodeInitialQuality &value)
 {
     writeValue(stream, value.node_uuid);
     writeValue(stream, value.species_uuid);
     writeValue(stream, value.value);
 }
-void readStruct(QDataStream &stream, MultiSpeciesNodeInitialQuality &value)
+void readStruct(CodecStream &stream, MultiSpeciesNodeInitialQuality &value)
 {
     readValue(stream, value.node_uuid);
     readValue(stream, value.species_uuid);
     readValue(stream, value.value);
 }
 
-void writeStruct(QDataStream &stream, const MultiSpeciesNodeSource &value)
+void writeStruct(CodecStream &stream, const MultiSpeciesNodeSource &value)
 {
     writeValue(stream, value.node_uuid);
     writeValue(stream, value.species_uuid);
@@ -1653,7 +1027,7 @@ void writeStruct(QDataStream &stream, const MultiSpeciesNodeSource &value)
     writeValue(stream, value.value);
     writeValue(stream, value.pattern_uuid);
 }
-void readStruct(QDataStream &stream, MultiSpeciesNodeSource &value)
+void readStruct(CodecStream &stream, MultiSpeciesNodeSource &value)
 {
     readValue(stream, value.node_uuid);
     readValue(stream, value.species_uuid);
@@ -1662,7 +1036,7 @@ void readStruct(QDataStream &stream, MultiSpeciesNodeSource &value)
     readValue(stream, value.pattern_uuid);
 }
 
-void writeStruct(QDataStream &stream, const MultiSpeciesOptions &value)
+void writeStruct(CodecStream &stream, const MultiSpeciesOptions &value)
 {
     writeValue(stream, value.area_units);
     writeValue(stream, value.rate_units);
@@ -1674,7 +1048,7 @@ void writeStruct(QDataStream &stream, const MultiSpeciesOptions &value)
     writeValue(stream, value.default_absolute_tolerance);
     writeValue(stream, value.default_relative_tolerance);
 }
-void readStruct(QDataStream &stream, MultiSpeciesOptions &value)
+void readStruct(CodecStream &stream, MultiSpeciesOptions &value)
 {
     readValue(stream, value.area_units);
     readValue(stream, value.rate_units);
@@ -1687,53 +1061,53 @@ void readStruct(QDataStream &stream, MultiSpeciesOptions &value)
     readValue(stream, value.default_relative_tolerance);
 }
 
-void writeStruct(QDataStream &stream, const MultiSpeciesParameter &value)
+void writeStruct(CodecStream &stream, const MultiSpeciesParameter &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
     writeValue(stream, value.default_value);
 }
-void readStruct(QDataStream &stream, MultiSpeciesParameter &value)
+void readStruct(CodecStream &stream, MultiSpeciesParameter &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
     readValue(stream, value.default_value);
 }
 
-void writeStruct(QDataStream &stream, const MultiSpeciesParameterOverridePipe &value)
+void writeStruct(CodecStream &stream, const MultiSpeciesParameterOverridePipe &value)
 {
     writeValue(stream, value.pipe_uuid);
     writeValue(stream, value.parameter_uuid);
     writeValue(stream, value.value);
 }
-void readStruct(QDataStream &stream, MultiSpeciesParameterOverridePipe &value)
+void readStruct(CodecStream &stream, MultiSpeciesParameterOverridePipe &value)
 {
     readValue(stream, value.pipe_uuid);
     readValue(stream, value.parameter_uuid);
     readValue(stream, value.value);
 }
 
-void writeStruct(QDataStream &stream, const MultiSpeciesParameterOverrideTank &value)
+void writeStruct(CodecStream &stream, const MultiSpeciesParameterOverrideTank &value)
 {
     writeValue(stream, value.tank_uuid);
     writeValue(stream, value.parameter_uuid);
     writeValue(stream, value.value);
 }
-void readStruct(QDataStream &stream, MultiSpeciesParameterOverrideTank &value)
+void readStruct(CodecStream &stream, MultiSpeciesParameterOverrideTank &value)
 {
     readValue(stream, value.tank_uuid);
     readValue(stream, value.parameter_uuid);
     readValue(stream, value.value);
 }
 
-void writeStruct(QDataStream &stream, const MultiSpeciesPattern &value)
+void writeStruct(CodecStream &stream, const MultiSpeciesPattern &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
     writeValue(stream, value.multipliers);
     writeValue(stream, value.comment);
 }
-void readStruct(QDataStream &stream, MultiSpeciesPattern &value)
+void readStruct(CodecStream &stream, MultiSpeciesPattern &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -1741,20 +1115,20 @@ void readStruct(QDataStream &stream, MultiSpeciesPattern &value)
     readValue(stream, value.comment);
 }
 
-void writeStruct(QDataStream &stream, const MultiSpeciesPipeInitialQuality &value)
+void writeStruct(CodecStream &stream, const MultiSpeciesPipeInitialQuality &value)
 {
     writeValue(stream, value.pipe_uuid);
     writeValue(stream, value.species_uuid);
     writeValue(stream, value.value);
 }
-void readStruct(QDataStream &stream, MultiSpeciesPipeInitialQuality &value)
+void readStruct(CodecStream &stream, MultiSpeciesPipeInitialQuality &value)
 {
     readValue(stream, value.pipe_uuid);
     readValue(stream, value.species_uuid);
     readValue(stream, value.value);
 }
 
-void writeStruct(QDataStream &stream, const MultiSpeciesReaction &value)
+void writeStruct(CodecStream &stream, const MultiSpeciesReaction &value)
 {
     writeValue(stream, value.uuid);
     writeValue(stream, value.species_uuid);
@@ -1762,7 +1136,7 @@ void writeStruct(QDataStream &stream, const MultiSpeciesReaction &value)
     writeValue(stream, value.expression_type);
     writeValue(stream, value.expression);
 }
-void readStruct(QDataStream &stream, MultiSpeciesReaction &value)
+void readStruct(CodecStream &stream, MultiSpeciesReaction &value)
 {
     readValue(stream, value.uuid);
     readValue(stream, value.species_uuid);
@@ -1771,7 +1145,7 @@ void readStruct(QDataStream &stream, MultiSpeciesReaction &value)
     readValue(stream, value.expression);
 }
 
-void writeStruct(QDataStream &stream, const MultiSpeciesSpecies &value)
+void writeStruct(CodecStream &stream, const MultiSpeciesSpecies &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
@@ -1783,7 +1157,7 @@ void writeStruct(QDataStream &stream, const MultiSpeciesSpecies &value)
     writeValue(stream, value.longitudinal_dispersion_coefficient_m2_per_s);
     writeValue(stream, value.note);
 }
-void readStruct(QDataStream &stream, MultiSpeciesSpecies &value)
+void readStruct(CodecStream &stream, MultiSpeciesSpecies &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -1796,20 +1170,20 @@ void readStruct(QDataStream &stream, MultiSpeciesSpecies &value)
     readValue(stream, value.note);
 }
 
-void writeStruct(QDataStream &stream, const MultiSpeciesTerm &value)
+void writeStruct(CodecStream &stream, const MultiSpeciesTerm &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
     writeValue(stream, value.expression);
 }
-void readStruct(QDataStream &stream, MultiSpeciesTerm &value)
+void readStruct(CodecStream &stream, MultiSpeciesTerm &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
     readValue(stream, value.expression);
 }
 
-void writeStruct(QDataStream &stream, const NetworkHydraulicDistribution &value)
+void writeStruct(CodecStream &stream, const NetworkHydraulicDistribution &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
@@ -1851,7 +1225,7 @@ void writeStruct(QDataStream &stream, const NetworkHydraulicDistribution &value)
     writeValue(stream, value.map_backdrop);
     writeValue(stream, value.presentation_units);
 }
-void readStruct(QDataStream &stream, NetworkHydraulicDistribution &value)
+void readStruct(CodecStream &stream, NetworkHydraulicDistribution &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -1894,7 +1268,7 @@ void readStruct(QDataStream &stream, NetworkHydraulicDistribution &value)
     readValue(stream, value.presentation_units);
 }
 
-void writeStruct(QDataStream &stream, const NetworkMultiSpecies &value)
+void writeStruct(CodecStream &stream, const NetworkMultiSpecies &value)
 {
     writeValue(stream, value.options);
     writeValue(stream, value.species);
@@ -1910,7 +1284,7 @@ void writeStruct(QDataStream &stream, const NetworkMultiSpecies &value)
     writeValue(stream, value.initial_quality_pipes);
     writeValue(stream, value.sources);
 }
-void readStruct(QDataStream &stream, NetworkMultiSpecies &value)
+void readStruct(CodecStream &stream, NetworkMultiSpecies &value)
 {
     readValue(stream, value.options);
     readValue(stream, value.species);
@@ -1927,7 +1301,7 @@ void readStruct(QDataStream &stream, NetworkMultiSpecies &value)
     readValue(stream, value.sources);
 }
 
-void writeStruct(QDataStream &stream, const PumpEnergyOptions &value)
+void writeStruct(CodecStream &stream, const PumpEnergyOptions &value)
 {
     writeValue(stream, value.currency_iso4217);
     writeValue(stream, value.global_pump_efficiency_percent);
@@ -1935,7 +1309,7 @@ void writeStruct(QDataStream &stream, const PumpEnergyOptions &value)
     writeValue(stream, value.global_energy_price_pattern_uuid);
     writeValue(stream, value.demand_charge_per_kw);
 }
-void readStruct(QDataStream &stream, PumpEnergyOptions &value)
+void readStruct(CodecStream &stream, PumpEnergyOptions &value)
 {
     readValue(stream, value.currency_iso4217);
     readValue(stream, value.global_pump_efficiency_percent);
@@ -1944,7 +1318,7 @@ void readStruct(QDataStream &stream, PumpEnergyOptions &value)
     readValue(stream, value.demand_charge_per_kw);
 }
 
-void writeStruct(QDataStream &stream, const WaterMeter &value)
+void writeStruct(CodecStream &stream, const WaterMeter &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
@@ -1953,7 +1327,7 @@ void writeStruct(QDataStream &stream, const WaterMeter &value)
     writeValue(stream, value.serial_number);
     writeValue(stream, value.metadata);
 }
-void readStruct(QDataStream &stream, WaterMeter &value)
+void readStruct(CodecStream &stream, WaterMeter &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
@@ -1963,18 +1337,18 @@ void readStruct(QDataStream &stream, WaterMeter &value)
     readValue(stream, value.metadata);
 }
 
-void writeStruct(QDataStream &stream, const WaterQualityBulkReaction &value)
+void writeStruct(CodecStream &stream, const WaterQualityBulkReaction &value)
 {
     writeValue(stream, value.coefficient);
     writeValue(stream, value.order);
 }
-void readStruct(QDataStream &stream, WaterQualityBulkReaction &value)
+void readStruct(CodecStream &stream, WaterQualityBulkReaction &value)
 {
     readValue(stream, value.coefficient);
     readValue(stream, value.order);
 }
 
-void writeStruct(QDataStream &stream, const WaterQualityReactionOptions &value)
+void writeStruct(CodecStream &stream, const WaterQualityReactionOptions &value)
 {
     writeValue(stream, value.global_pipe_bulk_reaction);
     writeValue(stream, value.global_pipe_wall_reaction);
@@ -1982,7 +1356,7 @@ void writeStruct(QDataStream &stream, const WaterQualityReactionOptions &value)
     writeValue(stream, value.limiting_concentration_mg_per_l);
     writeValue(stream, value.roughness_reaction_factor);
 }
-void readStruct(QDataStream &stream, WaterQualityReactionOptions &value)
+void readStruct(CodecStream &stream, WaterQualityReactionOptions &value)
 {
     readValue(stream, value.global_pipe_bulk_reaction);
     readValue(stream, value.global_pipe_wall_reaction);
@@ -1991,109 +1365,20 @@ void readStruct(QDataStream &stream, WaterQualityReactionOptions &value)
     readValue(stream, value.roughness_reaction_factor);
 }
 
-void writeStruct(QDataStream &stream, const WaterQualityWallReaction &value)
+void writeStruct(CodecStream &stream, const WaterQualityWallReaction &value)
 {
     writeValue(stream, value.coefficient);
     writeValue(stream, value.order);
 }
-void readStruct(QDataStream &stream, WaterQualityWallReaction &value)
+void readStruct(CodecStream &stream, WaterQualityWallReaction &value)
 {
     readValue(stream, value.coefficient);
     readValue(stream, value.order);
 }
+} // namespace detail
 
-} // namespace
+using namespace detail;
 
-QByteArray ModelCodec<MapAnnotation>::encode(const MapAnnotation &value)
-{
-    if (!validateMapAnnotation(value).valid())
-        return {};
-    return encodeTyped(value, QStringLiteral("MapAnnotation"));
-}
-std::optional<MapAnnotation> ModelCodec<MapAnnotation>::decode(const QByteArray &bytes, QString *error)
-{
-    const std::optional<MapAnnotation> value = decodeTyped<MapAnnotation>(bytes, QStringLiteral("MapAnnotation"), error);
-    if (value && !validateMapAnnotation(*value).valid())
-    {
-        if (error) *error = validateMapAnnotation(*value).summary();
-        return std::nullopt;
-    }
-    return value;
-}
-QByteArray ModelCodec<MapAnnotationAnchor>::encode(const MapAnnotationAnchor &value)
-{
-    if (!validateMapAnnotationAnchor(value).valid())
-        return {};
-    return encodeTyped(value, QStringLiteral("MapAnnotationAnchor"));
-}
-std::optional<MapAnnotationAnchor> ModelCodec<MapAnnotationAnchor>::decode(const QByteArray &bytes, QString *error)
-{
-    const std::optional<MapAnnotationAnchor> value =
-        decodeTyped<MapAnnotationAnchor>(bytes, QStringLiteral("MapAnnotationAnchor"), error);
-    if (value)
-    {
-        const ModelValidationReport report = validateMapAnnotationAnchor(*value);
-        if (!report.valid())
-        {
-            if (error) *error = report.summary();
-            return std::nullopt;
-        }
-    }
-    return value;
-}
-QByteArray ModelCodec<MapAnnotationLayer>::encode(const MapAnnotationLayer &value)
-{
-    if (!validateMapAnnotationLayer(value).valid())
-        return {};
-    return encodeTyped(value, QStringLiteral("MapAnnotationLayer"));
-}
-std::optional<MapAnnotationLayer> ModelCodec<MapAnnotationLayer>::decode(const QByteArray &bytes, QString *error)
-{
-    const std::optional<MapAnnotationLayer> value = decodeTyped<MapAnnotationLayer>(bytes, QStringLiteral("MapAnnotationLayer"), error);
-    if (value && !validateMapAnnotationLayer(*value).valid())
-    {
-        if (error) *error = validateMapAnnotationLayer(*value).summary();
-        return std::nullopt;
-    }
-    return value;
-}
-QByteArray ModelCodec<MapAnnotationStyle>::encode(const MapAnnotationStyle &value)
-{
-    if (!validateMapAnnotationStyle(value).valid())
-        return {};
-    return encodeTyped(value, QStringLiteral("MapAnnotationStyle"));
-}
-std::optional<MapAnnotationStyle> ModelCodec<MapAnnotationStyle>::decode(const QByteArray &bytes, QString *error)
-{
-    const std::optional<MapAnnotationStyle> value =
-        decodeTyped<MapAnnotationStyle>(bytes, QStringLiteral("MapAnnotationStyle"), error);
-    if (value)
-    {
-        const ModelValidationReport report = validateMapAnnotationStyle(*value);
-        if (!report.valid())
-        {
-            if (error) *error = report.summary();
-            return std::nullopt;
-        }
-    }
-    return value;
-}
-QByteArray ModelCodec<CoordinateWGS84>::encode(const CoordinateWGS84 &value)
-{
-    return encodeTyped(value, QStringLiteral("CoordinateWGS84"));
-}
-std::optional<CoordinateWGS84> ModelCodec<CoordinateWGS84>::decode(const QByteArray &bytes, QString *error)
-{
-    return decodeTyped<CoordinateWGS84>(bytes, QStringLiteral("CoordinateWGS84"), error);
-}
-QByteArray ModelCodec<EntityMetadata>::encode(const EntityMetadata &value)
-{
-    return encodeTyped(value, QStringLiteral("EntityMetadata"));
-}
-std::optional<EntityMetadata> ModelCodec<EntityMetadata>::decode(const QByteArray &bytes, QString *error)
-{
-    return decodeTyped<EntityMetadata>(bytes, QStringLiteral("EntityMetadata"), error);
-}
 QByteArray ModelCodec<HydraulicControlLinkSetting>::encode(const HydraulicControlLinkSetting &value)
 {
     return encodeTyped(value, QStringLiteral("HydraulicControlLinkSetting"));
@@ -2615,262 +1900,9 @@ std::optional<WaterQualityWallReaction> ModelCodec<WaterQualityWallReaction>::de
     return decodeTyped<WaterQualityWallReaction>(bytes, QStringLiteral("WaterQualityWallReaction"), error);
 }
 
-namespace
-{
-// While changedModelFields() runs, the field merge records the name of every
-// field whose left value differs from the base (left = after, base = before).
-// One recorder per thread; the merge code itself is unchanged otherwise.
-thread_local QStringList *field_change_recorder = nullptr;
-
-void recordChangedField(const QString &name)
-{
-    if (field_change_recorder != nullptr && !field_change_recorder->contains(name))
-        field_change_recorder->append(name);
-}
-} // namespace
-
-// Field-wise merge comparison uses the same canonical QDataStream serialization
-// primitives as ModelCodec. Never compare floats with approximate equality or
-// rely on operator== for nested Model structs; compare encoded field bytes.
-template<typename T> QByteArray encodedMergeField(const T &field)
-{
-    QByteArray bytes;
-    QDataStream stream(&bytes, QIODevice::WriteOnly);
-    stream.setVersion(QDataStream::Qt_6_0);
-    stream.setByteOrder(QDataStream::BigEndian);
-    stream.setFloatingPointPrecision(QDataStream::DoublePrecision);
-    writeValue(stream, field);
-    return stream.status() == QDataStream::Ok ? bytes : QByteArray();
-}
-
-// QStringList preserves order; metadata.tags is not an unordered set.
-// Combine only unambiguous, disjoint *append-only* changes. Deletions,
-// reordering, inserting in the middle, repeated additions and changes to
-// existing tags deliberately retain the usual explicit field conflict.
-std::optional<QStringList> mergeAppendedMetadataTags(const QStringList &base,
-    const QStringList &left, const QStringList &right)
-{
-    if (left.size() <= base.size() || right.size() <= base.size())
-        return std::nullopt;
-    for (qsizetype i = 0; i < base.size(); ++i)
-    {
-        if (left.at(i) != base.at(i) || right.at(i) != base.at(i))
-            return std::nullopt;
-    }
-    QSet<QString> observed;
-    for (const QString &tag : base)
-        observed.insert(tag);
-    QStringList merged = left;
-    for (qsizetype i = base.size(); i < left.size(); ++i)
-    {
-        const QString &tag = left.at(i);
-        if (tag.isEmpty() || observed.contains(tag))
-            return std::nullopt;
-        observed.insert(tag);
-    }
-    for (qsizetype i = base.size(); i < right.size(); ++i)
-    {
-        const QString &tag = right.at(i);
-        if (tag.isEmpty() || observed.contains(tag))
-            return std::nullopt;
-        observed.insert(tag);
-        merged.append(tag);
-    }
-    return merged;
-}
-
-template<typename T, typename Member>
-void chooseMergeField(const T &base, const T &left, const T &right, T &merged,
-    Member T::*member, const char *name, QStringList &conflicts,
-    const QMap<QString, bool> &field_choices)
-{
-    // EntityMetadata is the only intentionally decomposed nested structure.
-    // Its seven codec fields have stable independent meanings. Tags support
-    // only disjoint append-only changes; other nested collections are atomic.
-    if constexpr (std::is_same_v<Member, EntityMetadata>)
-    {
-        if (QString::fromLatin1(name) != QStringLiteral("metadata"))
-        {
-            conflicts.append(QString::fromLatin1(name));
-            return;
-        }
-        const EntityMetadata &base_metadata = base.*member;
-        const EntityMetadata &left_metadata = left.*member;
-        const EntityMetadata &right_metadata = right.*member;
-        EntityMetadata &merged_metadata = merged.*member;
-        chooseMergeField(base_metadata, left_metadata, right_metadata, merged_metadata,
-            &EntityMetadata::enabled, "metadata.enabled", conflicts, field_choices);
-        chooseMergeField(base_metadata, left_metadata, right_metadata, merged_metadata,
-            &EntityMetadata::model_role, "metadata.model_role", conflicts, field_choices);
-        chooseMergeField(base_metadata, left_metadata, right_metadata, merged_metadata,
-            &EntityMetadata::date_added, "metadata.date_added", conflicts, field_choices);
-        chooseMergeField(base_metadata, left_metadata, right_metadata, merged_metadata,
-            &EntityMetadata::date_installed, "metadata.date_installed", conflicts, field_choices);
-        chooseMergeField(base_metadata, left_metadata, right_metadata, merged_metadata,
-            &EntityMetadata::description, "metadata.description", conflicts, field_choices);
-        chooseMergeField(base_metadata, left_metadata, right_metadata, merged_metadata,
-            &EntityMetadata::comment, "metadata.comment", conflicts, field_choices);
-        chooseMergeField(base_metadata, left_metadata, right_metadata, merged_metadata,
-            &EntityMetadata::tags, "metadata.tags", conflicts, field_choices);
-    }
-    else
-    {
-        const QByteArray baseline = encodedMergeField(base.*member);
-        const QByteArray left_bytes = encodedMergeField(left.*member);
-        const QByteArray right_bytes = encodedMergeField(right.*member);
-        if (left_bytes != baseline)
-            recordChangedField(QString::fromLatin1(name));
-        if (baseline.isEmpty() || left_bytes.isEmpty() || right_bytes.isEmpty())
-            conflicts.append(QString::fromLatin1(name));
-        else if (left_bytes == right_bytes || right_bytes == baseline)
-            merged.*member = left.*member;
-        else if (left_bytes == baseline)
-            merged.*member = right.*member;
-        else
-        {
-            if constexpr (std::is_same_v<Member, QStringList>)
-            {
-                if (QString::fromLatin1(name) == QStringLiteral("metadata.tags"))
-                {
-                    const std::optional<QStringList> appended = mergeAppendedMetadataTags(
-                        base.*member, left.*member, right.*member);
-                    if (appended)
-                    {
-                        merged.*member = *appended;
-                        return;
-                    }
-                }
-            }
-            const QMap<QString, bool>::const_iterator choice = field_choices.constFind(QString::fromLatin1(name));
-            if (choice == field_choices.cend())
-                conflicts.append(QString::fromLatin1(name));
-            else
-                merged.*member = choice.value() ? right.*member : left.*member;
-        }
-    }
-}
-
-template<typename T>
-std::optional<ModelFieldMerge> mergeFieldsForType(const QUuid &object_uuid,
-    const QByteArray &baseline_bytes, const QByteArray &left_bytes,
-    const QByteArray &right_bytes, const QMap<QString, bool> &field_choices);
-
 // These field lists match docs/model_codec_fields.json and the ordered
 // writeStruct/readStruct declarations above. A configure-time checker ensures
 // that a codec or Model schema change cannot silently omit a merge field.
-// Domain-neutral annotation images use the same canonical field merge contract
-// as hydraulic entities. Placement (anchor target/type/offsets together with
-// the last explicit position) is atomic and reported as "placement", while
-// text and appearance properties can be edited by two branches independently.
-// UUIDs are immutable; an invalid or noncanonical image fails closed.
-template<> std::optional<ModelFieldMerge> mergeFieldsForType<MapAnnotation>(
-    const QUuid &object_uuid, const QByteArray &baseline_bytes,
-    const QByteArray &left_bytes, const QByteArray &right_bytes,
-    const QMap<QString, bool> &field_choices)
-{
-    const std::optional<MapAnnotation> baseline = ModelCodec<MapAnnotation>::decode(baseline_bytes);
-    const std::optional<MapAnnotation> left = ModelCodec<MapAnnotation>::decode(left_bytes);
-    const std::optional<MapAnnotation> right = ModelCodec<MapAnnotation>::decode(right_bytes);
-    if (!baseline || !left || !right || baseline->uuid != object_uuid ||
-        left->uuid != object_uuid || right->uuid != object_uuid ||
-        ModelCodec<MapAnnotation>::encode(*baseline) != baseline_bytes ||
-        ModelCodec<MapAnnotation>::encode(*left) != left_bytes ||
-        ModelCodec<MapAnnotation>::encode(*right) != right_bytes)
-        return std::nullopt;
-    MapAnnotation merged = *left;
-    ModelFieldMerge result;
-    chooseMergeField(*baseline, *left, *right, merged, &MapAnnotation::text,
-        "text", result.conflicting_fields, field_choices);
-    // `anchor` and `position_wgs84` form ONE merge field, "placement".
-    // Attaching keeps the last explicit position and derives the offsets from
-    // it, so a concurrent free drag must never be combined with an attach,
-    // detach or re-target (and two drags or two anchors simply conflict).
-    // Both encodings are self-delimiting, so their concatenation is exact.
-    const QByteArray baselinePlacement =
-        encodedMergeField(baseline->position_wgs84) + encodedMergeField(baseline->anchor);
-    const QByteArray leftPlacement =
-        encodedMergeField(left->position_wgs84) + encodedMergeField(left->anchor);
-    const QByteArray rightPlacement =
-        encodedMergeField(right->position_wgs84) + encodedMergeField(right->anchor);
-    const QString placement = QStringLiteral("placement");
-    if (leftPlacement != baselinePlacement)
-        recordChangedField(placement);
-    const bool rightWinsPlacement = [&]() {
-        if (leftPlacement == rightPlacement || rightPlacement == baselinePlacement)
-            return false;
-        if (leftPlacement == baselinePlacement)
-            return true;
-        const QMap<QString, bool>::const_iterator choice = field_choices.constFind(placement);
-        if (choice == field_choices.cend())
-        {
-            result.conflicting_fields.append(placement);
-            return false;
-        }
-        return choice.value();
-    }();
-    if (encodedMergeField(baseline->position_wgs84).isEmpty() ||
-        encodedMergeField(left->position_wgs84).isEmpty() ||
-        encodedMergeField(right->position_wgs84).isEmpty() ||
-        encodedMergeField(baseline->anchor).isEmpty() || encodedMergeField(left->anchor).isEmpty() ||
-        encodedMergeField(right->anchor).isEmpty())
-    {
-        if (!result.conflicting_fields.contains(placement))
-            result.conflicting_fields.append(placement);
-    }
-    else if (rightWinsPlacement)
-    {
-        merged.position_wgs84 = right->position_wgs84;
-        merged.anchor = right->anchor;
-    }
-    chooseMergeField(baseline->style, left->style, right->style, merged.style,
-        &MapAnnotationStyle::text_size, "style.text_size", result.conflicting_fields, field_choices);
-    chooseMergeField(baseline->style, left->style, right->style, merged.style,
-        &MapAnnotationStyle::show_background, "style.show_background", result.conflicting_fields, field_choices);
-    chooseMergeField(baseline->style, left->style, right->style, merged.style,
-        &MapAnnotationStyle::visible, "style.visible", result.conflicting_fields, field_choices);
-    chooseMergeField(baseline->style, left->style, right->style, merged.style,
-        &MapAnnotationStyle::show_on_map, "style.show_on_map", result.conflicting_fields, field_choices);
-    chooseMergeField(baseline->style, left->style, right->style, merged.style,
-        &MapAnnotationStyle::height_above_ground_m, "style.height_above_ground_m",
-        result.conflicting_fields, field_choices);
-    if (result.conflicting_fields.isEmpty())
-    {
-        result.content = ModelCodec<MapAnnotation>::encode(merged);
-        if (result.content.isEmpty())
-            return std::nullopt;
-    }
-    return result;
-}
-
-template<> std::optional<ModelFieldMerge> mergeFieldsForType<MapAnnotationLayer>(
-    const QUuid &object_uuid, const QByteArray &baseline_bytes,
-    const QByteArray &left_bytes, const QByteArray &right_bytes,
-    const QMap<QString, bool> &field_choices)
-{
-    const std::optional<MapAnnotationLayer> baseline = ModelCodec<MapAnnotationLayer>::decode(baseline_bytes);
-    const std::optional<MapAnnotationLayer> left = ModelCodec<MapAnnotationLayer>::decode(left_bytes);
-    const std::optional<MapAnnotationLayer> right = ModelCodec<MapAnnotationLayer>::decode(right_bytes);
-    if (!baseline || !left || !right || baseline->uuid != object_uuid ||
-        left->uuid != object_uuid || right->uuid != object_uuid ||
-        baseline->domain != left->domain || baseline->domain != right->domain ||
-        ModelCodec<MapAnnotationLayer>::encode(*baseline) != baseline_bytes ||
-        ModelCodec<MapAnnotationLayer>::encode(*left) != left_bytes ||
-        ModelCodec<MapAnnotationLayer>::encode(*right) != right_bytes)
-        return std::nullopt;
-    MapAnnotationLayer merged = *left;
-    ModelFieldMerge result;
-    chooseMergeField(*baseline, *left, *right, merged,
-        &MapAnnotationLayer::owner_network_uuid, "owner_network_uuid",
-        result.conflicting_fields, field_choices);
-    if (result.conflicting_fields.isEmpty())
-    {
-        result.content = ModelCodec<MapAnnotationLayer>::encode(merged);
-        if (result.content.isEmpty())
-            return std::nullopt;
-    }
-    return result;
-}
-
 template<> std::optional<ModelFieldMerge> mergeFieldsForType<HydraulicPipeMaterial>(
     const QUuid &object_uuid, const QByteArray &baseline_bytes,
     const QByteArray &left_bytes, const QByteArray &right_bytes,
@@ -3501,7 +2533,7 @@ void mergePresentationUnits(const NetworkHydraulicDistribution &base, const Netw
     const QByteArray ours_bytes = encodedMergeField(ours);
     const QByteArray theirs_bytes = encodedMergeField(theirs);
     const QString whole = QStringLiteral("presentation_units");
-    if (field_change_recorder != nullptr && ours_bytes != ancestor_bytes)
+    if (recordsChangedFields() && ours_bytes != ancestor_bytes)
     {
         // Name changes the way a merge would report them: the whole set when
         // it was added or removed, otherwise each changed part.
@@ -3677,21 +2709,12 @@ std::optional<ModelFieldMerge> mergeNetworkRootFields(const QUuid &object_uuid,
 }
 } // namespace
 
-std::optional<ModelFieldMerge> mergeModelFields(const QUuid &object_uuid,
+std::optional<ModelFieldMerge> mergeDistributionModelFields(const QUuid &object_uuid,
     const QString &kind, const QByteArray &base, const QByteArray &left,
     const QByteArray &right, const QMap<QString, bool> &field_choices)
 {
-    // Bound discretionary field parsing in merge preview. Large objects are
-    // still mergeable through existing explicit entity-level resolutions.
-    constexpr qsizetype field_merge_limit = 4 * 1024 * 1024;
-    if (object_uuid.isNull() || base.isEmpty() || left.isEmpty() || right.isEmpty() ||
-        base.size() > field_merge_limit || left.size() > field_merge_limit ||
-        right.size() > field_merge_limit)
+    if (!mergeImagesAcceptable(object_uuid, base, left, right))
         return std::nullopt;
-    if (kind == QStringLiteral("map.annotation"))
-        return mergeFieldsForType<MapAnnotation>(object_uuid, base, left, right, field_choices);
-    if (kind == QStringLiteral("map.annotation_layer"))
-        return mergeFieldsForType<MapAnnotationLayer>(object_uuid, base, left, right, field_choices);
     if (kind == QStringLiteral("hydraulic.pipe_material"))
         return mergeFieldsForType<HydraulicPipeMaterial>(object_uuid, base, left, right, field_choices);
     if (kind == QStringLiteral("hydraulic.pattern_time"))
@@ -3729,36 +2752,6 @@ std::optional<ModelFieldMerge> mergeModelFields(const QUuid &object_uuid,
     if (kind == QStringLiteral("hydraulic.network_root"))
         return mergeNetworkRootFields(object_uuid, base, left, right, field_choices);
     return std::nullopt;
-}
-
-std::optional<QStringList> changedModelFields(const QUuid &object_uuid, const QString &kind,
-    const QByteArray &before, const QByteArray &after)
-{
-    // A field merge of (base = before, left = after, right = before) never
-    // conflicts and visits every field; the recorder collects the fields
-    // where `after` differs. Same names as mergeModelFields() conflicts.
-    QStringList changed;
-    QStringList *const previous = field_change_recorder;
-    field_change_recorder = &changed;
-    const std::optional<ModelFieldMerge> merged =
-        mergeModelFields(object_uuid, kind, before, after, before, {});
-    field_change_recorder = previous;
-    if (!merged)
-        return std::nullopt;
-    return changed;
-}
-
-bool canonicalUuidLess(const QUuid &first, const QUuid &second)
-{
-    // QUuid stores the RFC 4122 fields in host order; comparing them in
-    // field order equals comparing the 16 big-endian bytes.
-    if (first.data1 != second.data1) return first.data1 < second.data1;
-    if (first.data2 != second.data2) return first.data2 < second.data2;
-    if (first.data3 != second.data3) return first.data3 < second.data3;
-    for (int index = 0; index < 8; ++index)
-        if (first.data4[index] != second.data4[index])
-            return first.data4[index] < second.data4[index];
-    return false;
 }
 
 namespace

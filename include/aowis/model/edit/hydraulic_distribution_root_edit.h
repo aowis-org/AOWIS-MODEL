@@ -2,7 +2,7 @@
 #define AOWIS_MODEL_HYDRAULIC_DISTRIBUTION_ROOT_EDIT_H
 
 #include <aowis/model/hydraulic/network_hydraulic_distribution.h>
-#include <aowis/model/serialization/model_codec.h>
+#include <aowis/model/serialization/model_codec_distribution.h>
 
 #include <optional>
 #include <utility>

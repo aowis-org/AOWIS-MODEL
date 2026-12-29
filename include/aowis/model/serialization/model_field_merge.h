@@ -1,6 +1,8 @@
 #ifndef AOWIS_MODEL_SERIALIZATION_MODEL_FIELD_MERGE_H
 #define AOWIS_MODEL_SERIALIZATION_MODEL_FIELD_MERGE_H
 
+#include <aowis/model/serialization/model_field_merge_core.h>
+
 #include <optional>
 #include <QByteArray>
 #include <QMap>
@@ -10,6 +12,9 @@
 
 namespace aowis::model
 {
+// Both functions dispatch over the kinds of all MODEL libraries and therefore
+// need AOWIS::Model, not only one of its libraries.
+//
 // Internal, schema-aware top-level field merge. A nullopt result means that
 // the kind/payload cannot be safely merged and must retain entity-level
 // conflict handling. EntityMetadata is merged by its seven subfields; other nested values and collections are atomic fields.
@@ -21,12 +26,6 @@ namespace aowis::model
 // the whole unit set against a change on the other side is "presentation_units".
 // field_choices maps an explicitly conflicting field name to whether the
 // right side wins. Unknown names are rejected by the commit caller.
-struct ModelFieldMerge
-{
-    QByteArray content; // Nonempty only when conflicting_fields is empty.
-    QStringList conflicting_fields;
-};
-
 std::optional<ModelFieldMerge> mergeModelFields(const QUuid &object_uuid,
     const QString &kind, const QByteArray &base, const QByteArray &left,
     const QByteArray &right, const QMap<QString, bool> &field_choices = {});
@@ -42,4 +41,5 @@ std::optional<QStringList> changedModelFields(const QUuid &object_uuid, const QS
     const QByteArray &before, const QByteArray &after);
 
 } // namespace aowis::model
+
 #endif // AOWIS_MODEL_SERIALIZATION_MODEL_FIELD_MERGE_H

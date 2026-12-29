@@ -14,73 +14,31 @@ set(AOWIS_SERVER_MODEL_BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}" CACHE INTERNAL "
 
 find_package(Qt6 REQUIRED COMPONENTS Core)
 
-add_library(aowis-model STATIC
-    src/model.cpp
-    src/uuid.cpp
-    src/hydraulic_pipe_materials.cpp
-    src/model_edit_transaction.cpp
-    src/model_edit_history.cpp
-    src/model_codec.cpp
-    src/model_validation.cpp
-    src/model_value_validation.cpp
-    src/map_annotation_validation.cpp
-
-    include/aowis/model/units/canonical_registry.h
-    include/aowis/model/units/quantity.h
-    include/aowis/model/units/unit_profile.h
-    include/aowis/model/units/conversion.h
-    include/aowis/model/entity.h
-    include/aowis/model/gis.h
-    include/aowis/model/map/map_annotation.h
-    include/aowis/model/project.h
-    include/aowis/model/revision.h
-    include/aowis/model/uuid.h
-    include/aowis/model/edit/model_edit_transaction.h
-    include/aowis/model/edit/model_edit_history.h
-    include/aowis/model/edit/hydraulic_distribution_root_edit.h
-    include/aowis/model/serialization/model_codec.h
-    include/aowis/model/serialization/model_validation.h
-    include/aowis/model/serialization/model_field_merge.h
-
-    include/aowis/model/hydraulic/hydraulic_controls.h
-    include/aowis/model/hydraulic/hydraulic_curves.h
-    include/aowis/model/hydraulic/hydraulic_demand_point.h
-    include/aowis/model/hydraulic/hydraulic_demands.h
-    include/aowis/model/hydraulic/hydraulic_links.h
-    include/aowis/model/hydraulic/hydraulic_map.h
-    include/aowis/model/hydraulic/hydraulic_pipe_materials.h
-    include/aowis/model/hydraulic/hydraulic_nodes.h
-    include/aowis/model/hydraulic/hydraulic_simulation_options.h
-    include/aowis/model/hydraulic/hydraulic_simulation_diagnostics.h
-    include/aowis/model/hydraulic/hydraulic_simulation_status.h
-    include/aowis/model/hydraulic/hydraulic_types.h
-    include/aowis/model/hydraulic/hydraulic_simulation_results.h
-    include/aowis/model/hydraulic/water_quality_simulation_results.h
-    include/aowis/model/hydraulic/network_hydraulic_distribution.h
-    include/aowis/model/hydraulic/network_presentation_units.h
-
-    include/aowis/model/measurement/water_meter.h
-)
-
 # MODEL owns its schema manifest and checks. Every model consumer sees the
 # same typed codec and value rules; no dependent repository generates them.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(AOWIS_MODEL_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(GLOB_RECURSE AOWIS_MODEL_SCHEMA_HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/include/aowis/model/*.h")
+set(AOWIS_MODEL_CODEC_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/core/model_codec.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/distribution/model_codec.cpp")
+set(AOWIS_MODEL_VALUE_RULE_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/core/model_value_validation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/distribution/model_value_validation.cpp")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${AOWIS_MODEL_SCHEMA_HEADERS}
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_model_codec.py"
     "${CMAKE_CURRENT_SOURCE_DIR}/docs/model_codec_fields.json"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/model_codec.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/model_value_validation.cpp")
+    ${AOWIS_MODEL_CODEC_SOURCES}
+    ${AOWIS_MODEL_VALUE_RULE_SOURCES})
 execute_process(
     COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_model_codec.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/include/aowis/model"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/model_codec_fields.json"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/model_codec.cpp"
-        --value-rules "${CMAKE_CURRENT_SOURCE_DIR}/src/model_value_validation.cpp"
+        ${AOWIS_MODEL_CODEC_SOURCES}
+        --value-rules ${AOWIS_MODEL_VALUE_RULE_SOURCES}
         --emit-enums "${AOWIS_MODEL_GENERATED_DIR}/model_enum_values.inc"
     RESULT_VARIABLE AOWIS_MODEL_CODEC_SCHEMA_RESULT
     OUTPUT_VARIABLE AOWIS_MODEL_CODEC_SCHEMA_OUTPUT
@@ -89,42 +47,120 @@ if(NOT AOWIS_MODEL_CODEC_SCHEMA_RESULT EQUAL 0)
     message(FATAL_ERROR "Model serializer schema mismatch:\n${AOWIS_MODEL_CODEC_SCHEMA_ERROR}")
 endif()
 message(STATUS "AOWIS MODEL codec: ${AOWIS_MODEL_CODEC_SCHEMA_OUTPUT}")
-target_include_directories(aowis-model PRIVATE "${AOWIS_MODEL_GENERATED_DIR}")
+# MODEL consists of one library per engineering domain. Dependencies point
+# only towards the core:
+#
+#   AOWIS::Model -> AOWIS::ModelDistribution -> AOWIS::ModelCore
+#
+# AOWIS::Model is the complete model. tests/library_boundaries_test.py assigns
+# every file to its library and verifies the include directions.
+function(aowis_model_configure_library target export_name)
+    set_target_properties(${target} PROPERTIES
+        AUTOMOC ON
+        EXPORT_NAME ${export_name}
+        POSITION_INDEPENDENT_CODE ON
+    )
+    target_compile_features(${target} PUBLIC cxx_std_20)
+    target_include_directories(${target}
+        PUBLIC
+            $<BUILD_INTERFACE:${AOWIS_MODEL_SOURCE_DIR}/include>
+            $<INSTALL_INTERFACE:include>
+        PRIVATE
+            "${AOWIS_MODEL_GENERATED_DIR}"
+    )
+    add_library(AOWIS::${export_name} ALIAS ${target})
+endfunction()
+
+# Core: identity, metadata, coordinates, units, map annotations, and the
+# serialization, validation, merge and editing basics of every domain.
+add_library(aowis-model-core STATIC
+    src/core/uuid.cpp
+    src/core/map_annotation_validation.cpp
+    src/core/model_codec.cpp
+    src/core/model_edit_history.cpp
+    src/core/model_edit_transaction.cpp
+    src/core/model_value_validation.cpp
+
+    src/core/model_codec_internal.h
+    src/core/model_field_merge_internal.h
+    src/core/model_value_rules_internal.h
+
+    include/aowis/model/entity.h
+    include/aowis/model/gis.h
+    include/aowis/model/project.h
+    include/aowis/model/revision.h
+    include/aowis/model/uuid.h
+    include/aowis/model/map/map_annotation.h
+    include/aowis/model/units/canonical_registry.h
+    include/aowis/model/units/conversion.h
+    include/aowis/model/units/quantity.h
+    include/aowis/model/units/unit_profile.h
+    include/aowis/model/edit/model_edit_history.h
+    include/aowis/model/edit/model_edit_transaction.h
+    include/aowis/model/serialization/model_codec_core.h
+    include/aowis/model/serialization/model_field_merge_core.h
+    include/aowis/model/serialization/model_validation_core.h
+)
+aowis_model_configure_library(aowis-model-core ModelCore)
+target_link_libraries(aowis-model-core PUBLIC Qt6::Core)
+
+# Distribution: the pressurized water distribution network.
+add_library(aowis-model-distribution STATIC
+    src/distribution/hydraulic_pipe_materials.cpp
+    src/distribution/model.cpp
+    src/distribution/model_codec.cpp
+    src/distribution/model_validation.cpp
+    src/distribution/model_value_validation.cpp
+
+    include/aowis/model/edit/hydraulic_distribution_root_edit.h
+    include/aowis/model/hydraulic/hydraulic_controls.h
+    include/aowis/model/hydraulic/hydraulic_curves.h
+    include/aowis/model/hydraulic/hydraulic_demand_point.h
+    include/aowis/model/hydraulic/hydraulic_demands.h
+    include/aowis/model/hydraulic/hydraulic_links.h
+    include/aowis/model/hydraulic/hydraulic_map.h
+    include/aowis/model/hydraulic/hydraulic_nodes.h
+    include/aowis/model/hydraulic/hydraulic_pipe_materials.h
+    include/aowis/model/hydraulic/hydraulic_simulation_diagnostics.h
+    include/aowis/model/hydraulic/hydraulic_simulation_options.h
+    include/aowis/model/hydraulic/hydraulic_simulation_results.h
+    include/aowis/model/hydraulic/hydraulic_simulation_status.h
+    include/aowis/model/hydraulic/hydraulic_types.h
+    include/aowis/model/hydraulic/multi_species.h
+    include/aowis/model/hydraulic/multi_species_results.h
+    include/aowis/model/hydraulic/network_hydraulic_distribution.h
+    include/aowis/model/hydraulic/network_presentation_units.h
+    include/aowis/model/hydraulic/water_quality_simulation_results.h
+    include/aowis/model/measurement/water_meter.h
+    include/aowis/model/serialization/model_codec_distribution.h
+    include/aowis/model/serialization/model_field_merge_distribution.h
+    include/aowis/model/serialization/model_validation_distribution.h
+)
+aowis_model_configure_library(aowis-model-distribution ModelDistribution)
+target_link_libraries(aowis-model-distribution PUBLIC AOWIS::ModelCore)
+
+# The complete model, and the operations spanning every library.
+add_library(aowis-model STATIC
+    src/model_field_merge.cpp
+
+    include/aowis/model/serialization/model_codec.h
+    include/aowis/model/serialization/model_field_merge.h
+    include/aowis/model/serialization/model_validation.h
+)
+aowis_model_configure_library(aowis-model Model)
+target_link_libraries(aowis-model PUBLIC AOWIS::ModelDistribution AOWIS::ModelCore)
 # Used only by existing downstream enum-verification regression tests.
 set_property(TARGET aowis-model PROPERTY
     AOWIS_MODEL_ENUM_DIR "${AOWIS_MODEL_GENERATED_DIR}")
 
-add_library(AOWIS::Model ALIAS aowis-model)
 # Former target names, kept so that existing consumers build unchanged.
 add_library(AOWIS::ServerModel ALIAS aowis-model)
 add_library(aowis-server-model ALIAS aowis-model)
 
-set_target_properties(aowis-model PROPERTIES
-    AUTOMOC ON
-    EXPORT_NAME Model
-    POSITION_INDEPENDENT_CODE ON
-)
-
-target_link_libraries(aowis-model
-    PUBLIC
-        Qt6::Core
-)
-
-target_compile_features(aowis-model
-    PUBLIC
-        cxx_std_20
-)
-
-target_include_directories(aowis-model
-    PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>
-)
-
 include(GNUInstallDirs)
 
 install(
-    TARGETS aowis-model
+    TARGETS aowis-model aowis-model-core aowis-model-distribution
     EXPORT AOWISModelTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -184,6 +220,19 @@ if(BUILD_TESTING)
     target_compile_features(aowis-model-canonical-codec-test PRIVATE cxx_std_20)
     target_link_libraries(aowis-model-canonical-codec-test PRIVATE AOWIS::Model)
     add_test(NAME aowis-model-canonical-codec COMMAND aowis-model-canonical-codec-test)
+
+    # Links one library only: a core that needs another library fails to link.
+    add_executable(aowis-model-core-library-test tests/model_core_library_test.cpp)
+    target_link_libraries(aowis-model-core-library-test PRIVATE AOWIS::ModelCore)
+    add_test(NAME aowis-model-core-library COMMAND aowis-model-core-library-test)
+
+    add_executable(aowis-model-distribution-library-test tests/model_distribution_library_test.cpp)
+    target_link_libraries(aowis-model-distribution-library-test PRIVATE AOWIS::ModelDistribution)
+    add_test(NAME aowis-model-distribution-library COMMAND aowis-model-distribution-library-test)
+
+    add_test(NAME aowis-model-library-boundaries
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/library_boundaries_test.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}")
 
     add_test(NAME aowis-model-patch-tooling
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/model_patch_tooling_test.py"

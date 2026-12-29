@@ -9,7 +9,9 @@
 // tools/check_model_codec.py fails the build when a numeric Model field (or a
 // struct field containing numbers) is not referenced in its check() below,
 // so a new number can never be stored without a decided range.
-#include <aowis/model/serialization/model_validation.h>
+#include "../core/model_value_rules_internal.h"
+
+#include <aowis/model/serialization/model_validation_distribution.h>
 #include <aowis/model/units/unit_profile.h>
 
 #include <QString>
@@ -22,143 +24,10 @@
 
 namespace aowis::model
 {
+using namespace detail;
+
 namespace
 {
-constexpr std::uint64_t secondsPerDay = 86400;
-
-class Rules final
-{
-public:
-    explicit Rules(ModelValidationReport &report) : report_(report) {}
-
-    void issue(const QString &path, const QString &message)
-    {
-        this->report_.issues.append({path, message});
-    }
-    void finite(const QString &path, double value)
-    {
-        if (!std::isfinite(value))
-            issue(path, QStringLiteral("must be a finite number"));
-    }
-    void atLeast(const QString &path, double value, double minimum)
-    {
-        if (!std::isfinite(value) || value < minimum)
-            issue(path, QStringLiteral("must be a finite number >= %1").arg(minimum));
-    }
-    void positive(const QString &path, double value)
-    {
-        if (!std::isfinite(value) || value <= 0.0)
-            issue(path, QStringLiteral("must be a finite number > 0"));
-    }
-    void between(const QString &path, double value, double minimum, double maximum)
-    {
-        if (!std::isfinite(value) || value < minimum || value > maximum)
-            issue(path, QStringLiteral("must be between %1 and %2").arg(minimum).arg(maximum));
-    }
-    // 0 < value <= maximum, e.g. efficiencies in percent.
-    void positiveAtMost(const QString &path, double value, double maximum)
-    {
-        if (!std::isfinite(value) || value <= 0.0 || value > maximum)
-            issue(path, QStringLiteral("must be greater than 0 and at most %1").arg(maximum));
-    }
-    void finite(const QString &path, const std::optional<double> &value)
-    {
-        if (value) finite(path, *value);
-    }
-    void atLeast(const QString &path, const std::optional<double> &value, double minimum)
-    {
-        if (value) atLeast(path, *value, minimum);
-    }
-    void positive(const QString &path, const std::optional<double> &value)
-    {
-        if (value) positive(path, *value);
-    }
-    void between(const QString &path, const std::optional<double> &value, double minimum, double maximum)
-    {
-        if (value) between(path, *value, minimum, maximum);
-    }
-    void integerAtLeast(const QString &path, long long value, long long minimum)
-    {
-        if (value < minimum)
-            issue(path, QStringLiteral("must be an integer >= %1").arg(minimum));
-    }
-    void integerBetween(const QString &path, long long value, long long minimum, long long maximum)
-    {
-        if (value < minimum || value > maximum)
-            issue(path, QStringLiteral("must be an integer between %1 and %2").arg(minimum).arg(maximum));
-    }
-    void timeOfDay(const QString &path, std::uint64_t seconds)
-    {
-        if (seconds >= secondsPerDay)
-            issue(path, QStringLiteral("must be a time of day below 86400 s"));
-    }
-    void timeOfDay(const QString &path, const std::optional<quint64> &seconds)
-    {
-        if (seconds) timeOfDay(path, *seconds);
-    }
-    void positiveDuration(const QString &path, std::uint64_t seconds)
-    {
-        if (seconds == 0)
-            issue(path, QStringLiteral("must be greater than 0 s"));
-    }
-    // Explicitly decided: every value of the type is valid.
-    template<typename T> void unbounded(const QString &, const T &) {}
-
-private:
-    ModelValidationReport &report_;
-};
-
-QString item(const QString &path, const char *field, qsizetype index)
-{
-    return path + QLatin1Char('.') + QLatin1String(field) + QLatin1Char('[') +
-           QString::number(index) + QLatin1Char(']');
-}
-
-QString field(const QString &path, const char *name)
-{
-    return path + QLatin1Char('.') + QLatin1String(name);
-}
-
-// Curves are functions of x: abscissas must strictly increase.
-template<typename Point>
-void increasing(Rules &rules, const QString &path, const QList<Point> &points,
-                const std::function<double(const Point &)> &abscissa)
-{
-    for (qsizetype index = 1; index < points.size(); ++index)
-    {
-        const double previous = abscissa(points[index - 1]);
-        const double current = abscissa(points[index]);
-        if (std::isfinite(previous) && std::isfinite(current) && !(current > previous))
-            rules.issue(item(path, "points", index), QStringLiteral("curve x values must strictly increase"));
-    }
-}
-
-void check(Rules &rules, const QString &path, const CoordinateWGS84 &value)
-{
-    rules.between(field(path, "longitude_deg"), value.longitude_deg, -180.0, 180.0);
-    rules.between(field(path, "latitude_deg"), value.latitude_deg, -90.0, 90.0);
-    rules.finite(field(path, "altitude_m"), value.altitude_m);
-}
-
-void check(Rules &rules, const QString &path, const MapAnnotationAnchor &value)
-{
-    rules.finite(field(path, "offset_east_m"), value.offset_east_m);
-    rules.finite(field(path, "offset_north_m"), value.offset_north_m);
-    rules.between(field(path, "link_fraction"), value.link_fraction, 0.0, 1.0);
-}
-void check(Rules &rules, const QString &path, const MapAnnotationStyle &value)
-{
-    rules.between(field(path, "height_above_ground_m"),
-                  value.height_above_ground_m, 0.0, mapAnnotationMaximumHeightM);
-}
-void check(Rules &rules, const QString &path, const MapAnnotation &value)
-{
-    check(rules, field(path, "position_wgs84"), value.position_wgs84);
-    check(rules, field(path, "style"), value.style);
-    if (value.anchor)
-        check(rules, field(path, "anchor"), *value.anchor);
-}
-
 void check(Rules &rules, const QString &path, const WaterQualityBulkReaction &value)
 {
     // Negative coefficients are decay; negative orders select
