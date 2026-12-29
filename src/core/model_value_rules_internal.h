@@ -7,6 +7,7 @@
 #include <aowis/model/gis.h>
 #include <aowis/model/serialization/model_validation_core.h>
 
+#include <QDateTime>
 #include <QList>
 #include <QString>
 #include <QUuid>
@@ -19,6 +20,11 @@
 namespace aowis::model::detail
 {
 inline constexpr std::uint64_t secondsPerDay = 86400;
+
+// A UTC timestamp the codec can store.
+bool isUtcTimestamp(const QDateTime &timestamp);
+// "Europe/Berlin", "Etc/GMT+1" or "UTC", but not "+01:00" or "UTC+1".
+bool isTimeZoneNameForm(const QString &name);
 
 class Rules final
 {
@@ -97,6 +103,18 @@ public:
     {
         if (seconds == 0)
             issue(path, QStringLiteral("must be greater than 0 s"));
+    }
+    void timestampUtc(const QString &path, const std::optional<QDateTime> &timestamp)
+    {
+        if (timestamp && !isUtcTimestamp(*timestamp))
+            issue(path, QStringLiteral("must be a valid time in UTC between the years 1 and 9999"));
+    }
+    // Checks the form only: whether a zone is known depends on the time zone
+    // database of each machine, and a model must be valid on all of them.
+    void timeZoneName(const QString &path, const QString &name)
+    {
+        if (!name.isEmpty() && !isTimeZoneNameForm(name))
+            issue(path, QStringLiteral("must be an IANA time zone name such as Europe/Berlin, not an offset"));
     }
     // Explicitly decided: every value of the type is valid.
     template<typename T> void unbounded(const QString &, const T &) {}

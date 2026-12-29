@@ -596,7 +596,11 @@ template<typename T>
 void checkEntities(Rules &rules, const char *kind, const QList<T> &list)
 {
     for (const T &entity : list)
+    {
+        rules.setEntity(entity.uuid);
         check(rules, entityPath(kind, entity.uuid), entity);
+    }
+    rules.setEntity(QUuid());
 }
 
 void check(Rules &rules, const QString &path, const NetworkHydraulicDistribution &value)
@@ -642,6 +646,7 @@ ModelValidationReport entityReport(const char *kind, const T &entity)
 {
     ModelValidationReport report;
     Rules rules(report);
+    rules.setEntity(entity.uuid);
     check(rules, entityPath(kind, entity.uuid), entity);
     return report;
 }

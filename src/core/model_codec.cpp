@@ -1,5 +1,6 @@
 #include "model_codec_internal.h"
 #include "model_field_merge_internal.h"
+#include "model_value_rules_internal.h"
 
 #include <aowis/model/serialization/model_validation_core.h>
 
@@ -68,6 +69,24 @@ void readStruct(CodecStream &stream, MapAnnotationStyle &value)
     readValue(stream, value.visible);
     readValue(stream, value.show_on_map);
     readValue(stream, value.height_above_ground_m);
+}
+
+void writeTimestamp(CodecStream &stream, const QDateTime &value)
+{
+    if (!isUtcTimestamp(value))
+        stream.setStatus(QDataStream::WriteFailed);
+    else
+        stream << value.toMSecsSinceEpoch();
+}
+void readTimestamp(CodecStream &stream, QDateTime &value)
+{
+    qint64 milliseconds = 0;
+    stream >> milliseconds;
+    const QDateTime timestamp = QDateTime::fromMSecsSinceEpoch(milliseconds).toUTC();
+    if (stream.status() == QDataStream::Ok && !isUtcTimestamp(timestamp))
+        stream.setStatus(QDataStream::ReadCorruptData);
+    else
+        value = timestamp;
 }
 
 void writeStruct(CodecStream &stream, const CoordinateWGS84 &value)

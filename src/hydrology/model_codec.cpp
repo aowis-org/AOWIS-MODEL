@@ -88,8 +88,10 @@ void writeStruct(CodecStream &stream, const HydrologyRainSeries &value)
 {
     writeValue(stream, value.id);
     writeValue(stream, value.uuid);
-    writeValue(stream, value.start_date);
-    writeValue(stream, value.start_time_of_day_s);
+    writeValue(stream, value.value_kind);
+    writeValue(stream, value.source_uuid);
+    writeValue(stream, value.start_utc);
+    writeValue(stream, value.time_zone_iana);
     writeValue(stream, value.recording_interval_s);
     writeValue(stream, value.points);
     writeValue(stream, value.comment);
@@ -98,8 +100,10 @@ void readStruct(CodecStream &stream, HydrologyRainSeries &value)
 {
     readValue(stream, value.id);
     readValue(stream, value.uuid);
-    readValue(stream, value.start_date);
-    readValue(stream, value.start_time_of_day_s);
+    readValue(stream, value.value_kind);
+    readValue(stream, value.source_uuid);
+    readValue(stream, value.start_utc);
+    readValue(stream, value.time_zone_iana);
     readValue(stream, value.recording_interval_s);
     readValue(stream, value.points);
     readValue(stream, value.comment);
@@ -226,8 +230,10 @@ template<> std::optional<ModelFieldMerge> mergeFieldsForType<HydrologyRainSeries
     detail::EntityFieldMerge<HydrologyRainSeries> merge(object_uuid, baseline_bytes, left_bytes, right_bytes, field_choices);
     merge.field(&HydrologyRainSeries::id, "id");
     merge.field(&HydrologyRainSeries::uuid, "uuid");
-    merge.field(&HydrologyRainSeries::start_date, "start_date");
-    merge.field(&HydrologyRainSeries::start_time_of_day_s, "start_time_of_day_s");
+    merge.field(&HydrologyRainSeries::value_kind, "value_kind");
+    merge.field(&HydrologyRainSeries::source_uuid, "source_uuid");
+    merge.field(&HydrologyRainSeries::start_utc, "start_utc");
+    merge.field(&HydrologyRainSeries::time_zone_iana, "time_zone_iana");
     merge.field(&HydrologyRainSeries::recording_interval_s, "recording_interval_s");
     merge.field(&HydrologyRainSeries::points, "points");
     merge.field(&HydrologyRainSeries::comment, "comment");

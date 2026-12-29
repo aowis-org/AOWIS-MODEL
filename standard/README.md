@@ -8,6 +8,7 @@ standard, so that the wiki and the code can both be updated from one place.
 | `requirements.yaml` | The numbered REQ-MEAS and REQ-MEAS-UI requirements. |
 | `quantities.yaml` | Every measurement quantity with its one canonical unit. |
 | `review_questions.yaml` | Open questions about the quantities, provisional choices, and the answers of reviewers. |
+| `boundaries.md` | Draft: the areas of the model, their borders and links, and the rules they share. |
 | `generated/` | Wiki pages, JSON files and the questionnaire for water engineers, made from the YAML files. |
 
 `include/aowis/model/units/canonical_registry.h` is generated from `quantities.yaml`,

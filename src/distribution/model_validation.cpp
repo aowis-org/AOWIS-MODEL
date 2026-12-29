@@ -175,12 +175,16 @@ private:
     {
         return kind + QStringLiteral("[") + uuid.toString(QUuid::WithoutBraces) + QStringLiteral("]");
     }
+    // Names the entity whose references are being checked, but no entity for
+    // a problem of the network itself.
     void issue(const QString &path, const QString &message)
     {
-        this->result_.issues.append({path, message});
+        const bool entity = this->current_source_ != this->network_.uuid;
+        this->result_.issues.append({path, message, entity ? this->current_source_ : QUuid()});
     }
     void registerId(const QUuid &uuid, const QString &kind, UuidSet &category, UuidSet *other = nullptr)
     {
+        this->current_source_ = uuid;
         if (uuid.isNull())
         {
             issue(kind, QStringLiteral("Entity UUID must not be null"));

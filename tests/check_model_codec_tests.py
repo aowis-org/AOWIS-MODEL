@@ -45,7 +45,7 @@ def main():
         expect(result.returncode == 0, 'unchanged sources rejected: ' + result.stderr)
         generated = output.read_text(encoding='utf-8')
         count = len(re.findall(r'struct ModelEnumValues<', generated))
-        expect(count == 52, f'expected 52 persisted enums, got {count}')
+        expect(count == 53, f'expected 53 persisted enums, got {count}')
         expect('HydraulicLinkValveType::PCV' in generated, 'valve enumerators missing')
         expect('HydraulicNodeElevationInputType::TerrainElevationAndOffset' in generated,
                'aliased enum missing')
@@ -54,7 +54,7 @@ def main():
         library_tables = [(scratch / f'{library}_enum_values.inc').read_text(encoding='utf-8')
                           for library in ('core', 'distribution', 'drainage', 'hydrology')]
         listed = [set(re.findall(r'struct ModelEnumValues<(\w+)>', table)) for table in library_tables]
-        expect(listed[0] == {'EntityModelRole', 'MapAnnotationDomain', 'MapAnnotationTextSize'},
+        expect(listed[0] == {'ValueKind', 'EntityModelRole', 'MapAnnotationDomain', 'MapAnnotationTextSize'},
                f'unexpected core enums {listed[0]}')
         expect(sum(map(len, listed)) == count and
                set.union(*listed) == set(re.findall(r'struct ModelEnumValues<(\w+)>', generated)),

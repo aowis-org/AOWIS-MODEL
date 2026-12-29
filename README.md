@@ -46,10 +46,13 @@ include/aowis/model/
 ├── measurement/      Measurement-device models
 ├── gis.h              Geographic and projected coordinate structures
 ├── project.h          Project metadata and lifecycle state
-└── revision.h         Project revision metadata and lifecycle state
+├── revision.h         Project revision metadata and lifecycle state
+└── value_kind.h       Specified, measured, simulated, forecast or commanded
 ```
 
-`standard/` holds the source of the AOWIS measurement standard.
+`standard/` holds the source of the AOWIS measurement standard, and the draft of the
+[model boundaries](standard/boundaries.md): which areas there are, what belongs to each, and
+the rules for kinds of values, time, shared objects and live data.
 
 The public headers under `include/aowis/model` form the consumable model API.
 

@@ -16,7 +16,10 @@ void check(Rules &rules, const QString &path, const HydrologyRainSeriesPoint &va
 
 void check(Rules &rules, const QString &path, const HydrologyRainSeries &value)
 {
-    rules.timeOfDay(field(path, "start_time_of_day_s"), value.start_time_of_day_s);
+    if (value.value_kind != ValueKind::Specified && value.value_kind != ValueKind::Measured)
+        rules.issue(field(path, "value_kind"), QStringLiteral("must be specified or measured"));
+    rules.timestampUtc(field(path, "start_utc"), value.start_utc);
+    rules.timeZoneName(field(path, "time_zone_iana"), value.time_zone_iana);
     rules.positiveDuration(field(path, "recording_interval_s"), value.recording_interval_s);
     for (qsizetype index = 0; index < value.points.size(); ++index)
         check(rules, item(path, "points", index), value.points[index]);

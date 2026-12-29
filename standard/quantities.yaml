@@ -54,6 +54,7 @@ quantities:
     swmm: "[JUNCTIONS], [OUTFALLS], [STORAGE] invert elevation (m)"
     status: published
     since: "0.1"
+    review_questions: [RQ-015]
 
   - id: altitude
     unit: "m"

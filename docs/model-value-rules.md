@@ -157,7 +157,9 @@ never constrain or change a hydraulic value.
 | Field | Rule |
 |---|---|
 | Rain series `recording_interval_s` | > 0 s |
-| Rain series `start_time_of_day_s` | 0 … 86399 s |
+| Rain series `value_kind` | specified or measured |
+| Rain series `start_utc` | valid, in UTC, years 1 … 9999 |
+| Rain series `time_zone_iana` | empty, or the form of an IANA name; not an offset. Whether the zone exists is not checked, because that depends on the machine |
 | Rain series points | intensity ≥ 0; each starts at least one recording interval after the previous one |
 | `boundary_vertices` | none, or at least 3 |
 | `catchment_area_calculated_m2`, `catchment_width_m`, `surface_slope_percent` | ≥ 0 |

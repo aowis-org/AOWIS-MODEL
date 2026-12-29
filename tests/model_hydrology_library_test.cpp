@@ -53,8 +53,10 @@ HydrologyCatchment sampleCatchment()
 
     HydrologyRainSeries series;
     series.uuid = createUuidV7();
-    series.start_date = QDate(2026, 6, 1);
-    series.start_time_of_day_s = 50400;
+    series.value_kind = ValueKind::Measured;
+    series.source_uuid = createUuidV7();
+    series.start_utc = QDateTime(QDate(2026, 6, 1), QTime(13, 0), Qt::UTC);
+    series.time_zone_iana = QStringLiteral("Africa/Ndjamena");
     series.points = {{0, 12.0}, {300, 60.0}, {1800, 2.4}};
     catchment.rain_series = {series};
     HydrologyRainGauge gauge;
@@ -105,6 +107,34 @@ int main()
     sortHydrologyCatchmentCollections(reversed);
     passed &= require(canonicalUuidLess(reversed.subcatchments.first().uuid, reversed.subcatchments.last().uuid),
                       "canonical order");
+
+    // Timestamps
+    HydrologyRainSeries timed = series;
+    const std::optional<HydrologyRainSeries> decoded =
+        ModelCodec<HydrologyRainSeries>::decode(ModelCodec<HydrologyRainSeries>::encode(series));
+    passed &= require(decoded && decoded->start_utc == series.start_utc &&
+                      decoded->start_utc->timeSpec() == Qt::UTC, "a timestamp stays in UTC");
+    timed.start_utc = series.start_utc->toOffsetFromUtc(3600);
+    passed &= require(singleIssue(validateHydrologyEntityValues(timed), series.uuid, "start_utc") &&
+                      ModelCodec<HydrologyRainSeries>::encode(timed).isEmpty(), "local time is rejected");
+    timed.start_utc = QDateTime();
+    passed &= require(singleIssue(validateHydrologyEntityValues(timed), series.uuid, "start_utc") &&
+                      ModelCodec<HydrologyRainSeries>::encode(timed).isEmpty(), "invalid time is rejected");
+    timed = series;
+    for (const char *name : {"UTC", "Etc/GMT+1", "America/Argentina/Buenos_Aires", ""})
+    {
+        timed.time_zone_iana = QLatin1String(name);
+        passed &= require(validateHydrologyEntityValues(timed).valid(), name);
+    }
+    for (const char *name : {"+01:00", "UTC+1", "UTC+01:00", "Europe/", "Europe/Berlin "})
+    {
+        timed.time_zone_iana = QLatin1String(name);
+        passed &= require(singleIssue(validateHydrologyEntityValues(timed), series.uuid, "time_zone_iana"), name);
+    }
+    timed = series;
+    timed.value_kind = ValueKind::Commanded;
+    passed &= require(singleIssue(validateHydrologyEntityValues(timed), series.uuid, "value_kind"),
+                      "rain can't be commanded");
 
     // Merge
     passed &= require(merges(series, "hydrology.rain_series") && merges(gauge, "hydrology.rain_gauge") &&

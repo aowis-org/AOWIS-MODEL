@@ -27,6 +27,12 @@ to the v3 style layout. The v2 and v3 readers default height to zero, and
 zero-height records retain their exact prior canonical format and hashes.
 All consumers must be rebuilt with the same MODEL sources.
 
+Timestamps (`QDateTime`) are stored as milliseconds since 1970 in UTC. A local time is
+rejected, not converted; see rule B2 in [boundaries.md](../standard/boundaries.md).
+Pre-release change of 2026-12-29: `HydrologyRainSeries` has `value_kind`, `source_uuid`,
+`start_utc` and `time_zone_iana` instead of a date and time of day. Older payloads of a
+rain series or a catchment with rain series can't be read.
+
 The canonical entity payload uses deterministic binary `QDataStream` fields,
 not ZIP-compressed JSON. Small logical editing transactions are kept as
 uncompressed, bounded binary frames with integrity checks. Use compression on

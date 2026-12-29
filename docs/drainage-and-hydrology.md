@@ -32,7 +32,10 @@ when it is exported to a solver.
 - Circular conduits and orifices use `diameter_mm`. All other shapes use metres.
 - The weir coefficient is the dimensionless Cd. SWMM's coefficient contains
   sqrt(2 g): for metric input, multiply Cd by 2.952 (transverse) or 2.362 (V-notch).
-- Rain is stored as intensity. A series without a date starts with the simulation.
+- Rain is stored as intensity. A series without `start_utc` starts with the simulation.
+- `value_kind` tells measured rain from a design storm, and `source_uuid` names the storm
+  or sensor it was copied from. How storms and terrain outlines become rain series and
+  subcatchments: [boundaries.md](../standard/boundaries.md#links-between-areas).
 - `HydrologySubcatchmentOutletType::None` means that the runoff leaves the model. In
   SWMM, that is a subcatchment whose outlet is itself.
 
@@ -74,7 +77,7 @@ Some published quantities used here have open questions, too:
 | Field | Quantity | Open question |
 |---|---|---|
 | `diameter_mm` | `link_diameter` | RQ-001 |
-| `start_time_of_day_s` | `time_of_day` | RQ-011 |
+| `invert_elevation_m` | `elevation` | RQ-015 |
 
 The draft quantities are not in `unit_profile.h` yet, so there are no display units for
 them.

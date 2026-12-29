@@ -97,6 +97,7 @@ add_library(aowis-model-core STATIC
     include/aowis/model/project.h
     include/aowis/model/revision.h
     include/aowis/model/uuid.h
+    include/aowis/model/value_kind.h
     include/aowis/model/map/map_annotation.h
     include/aowis/model/units/canonical_registry.h
     include/aowis/model/units/conversion.h

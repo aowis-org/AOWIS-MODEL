@@ -39,5 +39,22 @@ int main()
     junction.coordinate_wgs84.latitude_deg = 91.0;
     passed &= require(!validateHydraulicEntityValues(junction).valid(),
                       "core coordinate rules apply to distribution entities");
+    passed &= require(validateHydraulicEntityValues(junction).issues.first().entity_uuid == junction.uuid,
+                      "a value problem names its entity");
+
+    // The problem of an entity names it, a problem of the network names none.
+    HydraulicLinkPipe pipe;
+    pipe.uuid = createUuidV7();
+    pipe.node_uuid_from = createUuidV7();
+    network.nodes_junctions = {junction};
+    network.links_pipes = {pipe};
+    network.options_hydraulic.default_demand_pattern_uuid = createUuidV7();
+    network.timestep_report_s = 0;
+    const ModelValidationReport report = validateHydraulicDistributionNetwork(network);
+    QList<QUuid> named;
+    for (const ModelValidationIssue &issue : report.issues)
+        named.append(issue.entity_uuid);
+    passed &= require(named == QList<QUuid>({pipe.uuid, QUuid(), QUuid(), junction.uuid}),
+                      "network problems name their entities");
     return passed ? 0 : 1;
 }

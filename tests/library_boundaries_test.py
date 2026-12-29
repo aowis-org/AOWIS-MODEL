@@ -15,7 +15,7 @@ LIBRARIES = {
     'core': ((), (
         'src/core/*',
         PUBLIC + 'entity.h', PUBLIC + 'gis.h', PUBLIC + 'project.h',
-        PUBLIC + 'revision.h', PUBLIC + 'uuid.h',
+        PUBLIC + 'revision.h', PUBLIC + 'uuid.h', PUBLIC + 'value_kind.h',
         PUBLIC + 'map/*.h', PUBLIC + 'units/*.h', PUBLIC + 'edit/model_edit_*.h',
         PUBLIC + 'serialization/*_core.h')),
     'distribution': (('core',), (

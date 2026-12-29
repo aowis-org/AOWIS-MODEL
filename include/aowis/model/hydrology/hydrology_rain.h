@@ -3,7 +3,7 @@
 
 #include <optional>
 
-#include <QDate>
+#include <QDateTime>
 #include <QList>
 #include <QString>
 #include <QUuid>
@@ -11,6 +11,7 @@
 
 #include "../entity.h"
 #include "../gis.h"
+#include "../value_kind.h"
 
 struct HydrologyRainSeriesPoint
 {
@@ -27,11 +28,17 @@ struct HydrologyRainSeries
     QString id;
     QUuid uuid;
 
-    // Measured rain has a date. A series without one, such as a design storm,
-    // starts with the simulation.
-    std::optional<QDate> start_date;
-    // Only with start_date. Standard time of the project, without daylight saving.
-    quint64 start_time_of_day_s = 0;
+    // Only Specified (such as a design storm) or Measured.
+    ValueKind value_kind = ValueKind::Specified;
+    // The storm or sensor the values were copied from. It may no longer exist.
+    // Null = entered by hand or imported from a file.
+    QUuid source_uuid;
+
+    // Absent = the series starts with the simulation. Always in UTC.
+    std::optional<QDateTime> start_utc;
+    // Time zone the rain was recorded in, for display. An IANA name, such as
+    // "Africa/Ndjamena". Empty = unknown.
+    QString time_zone_iana;
 
     quint64 recording_interval_s = 300;
     QList<HydrologyRainSeriesPoint> points;

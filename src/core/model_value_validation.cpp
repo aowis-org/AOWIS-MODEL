@@ -4,6 +4,8 @@
 
 #include <aowis/model/map/map_annotation.h>
 
+#include <QRegularExpression>
+
 namespace aowis::model
 {
 QString ModelValidationReport::summary() const
@@ -15,6 +17,19 @@ QString ModelValidationReport::summary() const
 
 namespace detail
 {
+bool isUtcTimestamp(const QDateTime &timestamp)
+{
+    return timestamp.isValid() && timestamp.timeSpec() == Qt::UTC &&
+           timestamp.date().year() >= 1 && timestamp.date().year() <= 9999;
+}
+
+bool isTimeZoneNameForm(const QString &name)
+{
+    static const QRegularExpression form(QStringLiteral("\\A[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*\\z"));
+    static const QRegularExpression offset(QStringLiteral("\\A(UTC|GMT)[+-]"));
+    return name.size() <= 64 && form.match(name).hasMatch() && !offset.match(name).hasMatch();
+}
+
 void check(Rules &rules, const QString &path, const CoordinateWGS84 &value)
 {
     rules.between(field(path, "longitude_deg"), value.longitude_deg, -180.0, 180.0);

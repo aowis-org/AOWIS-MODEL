@@ -1895,12 +1895,20 @@
       "uuid"
     ],
     [
-      "std::optional<QDate>",
-      "start_date"
+      "ValueKind",
+      "value_kind"
     ],
     [
-      "quint64",
-      "start_time_of_day_s"
+      "QUuid",
+      "source_uuid"
+    ],
+    [
+      "std::optional<QDateTime>",
+      "start_utc"
+    ],
+    [
+      "QString",
+      "time_zone_iana"
     ],
     [
       "quint64",

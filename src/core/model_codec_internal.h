@@ -5,9 +5,11 @@
 // primitives behind every ModelCodec<T>. Each library implements the structs
 // of its own headers with these primitives, in its own model_codec.cpp.
 #include <aowis/model/serialization/model_codec_core.h>
+#include <aowis/model/value_kind.h>
 
 #include <QDataStream>
 #include <QDate>
+#include <QDateTime>
 #include <QIODevice>
 #include <QList>
 #include <QStringList>
@@ -38,6 +40,11 @@ class CodecStream final : public QDataStream
 public:
     using QDataStream::QDataStream;
 };
+
+// Timestamps are stored as milliseconds since 1970 in UTC. Local times are
+// rejected, not converted: their zone would be lost without notice.
+void writeTimestamp(CodecStream &stream, const QDateTime &value);
+void readTimestamp(CodecStream &stream, QDateTime &value);
 
 void writeStruct(CodecStream &stream, const CoordinateWGS84 &value);
 void readStruct(CodecStream &stream, CoordinateWGS84 &value);
@@ -87,6 +94,8 @@ template<typename T> void writeValue(CodecStream &stream, const T &value)
     }
     else if constexpr (std::is_same_v<T, QStringList>)
         stream << value;
+    else if constexpr (std::is_same_v<T, QDateTime>)
+        writeTimestamp(stream, value);
     else if constexpr (IsQList<T>::value)
     {
         stream << static_cast<quint32>(value.size());
@@ -158,6 +167,8 @@ template<typename T> void readValue(CodecStream &stream, T &value)
     }
     else if constexpr (std::is_same_v<T, QStringList>)
         stream >> value;
+    else if constexpr (std::is_same_v<T, QDateTime>)
+        readTimestamp(stream, value);
     else if constexpr (IsQList<T>::value)
     {
         quint32 count = 0;

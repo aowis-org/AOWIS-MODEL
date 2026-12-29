@@ -148,6 +148,27 @@ questions:
     reason: Pressure in a water network is normally compared with the outside air.
     follow_up: Add the reference to the definition. Absolute sensors are converted on import.
 
+  - id: RQ-015
+    title: Height reference
+    audience: engineers
+    status: open
+    quantities: [elevation]
+    question: >-
+      Which height reference (vertical datum) do your plans use? Do you ever have to combine
+      heights from different references?
+    example: >-
+      A surveyor gives the height of a manhole in the national height system. The terrain
+      model from satellites uses EGM2008. The two can differ by several decimetres or more.
+    provisional: >-
+      One height reference per project, named in the project. Other heights are converted on
+      import.
+    reason: >-
+      A difference of a few decimetres can turn the flow in a flat sewer around, and nobody
+      would notice the cause.
+    follow_up: >-
+      Store the height reference once per project (D2 in boundaries.md) and convert terrain
+      heights to it.
+
   # ---- Software choices, not in the questionnaire ----
 
   - id: RQ-008
@@ -208,8 +229,9 @@ questions:
       Water use follows local time. The limit of 86400 s does not hold on a day with 25
       hours unless the offset is kept.
     follow_up: >-
-      Add the rule to the definition. Rain and sensor data recorded in UTC must be
-      converted on import.
+      Add the rule to the definition. Recorded rain and sensor data are stored in UTC with
+      their time zone (rule B2 in boundaries.md), and converted when a solver needs local
+      time.
 
   - id: RQ-012
     title: Reference density of specific gravity

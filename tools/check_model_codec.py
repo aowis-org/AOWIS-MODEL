@@ -30,7 +30,7 @@ import sys
 # The header files declaring persisted types, by MODEL library. A library's
 # enumerators are written to their own table, so it compiles without the others.
 LIBRARY_HEADERS = {
-    'core': ('entity.h', 'gis.h', 'map/*.h'),
+    'core': ('entity.h', 'gis.h', 'value_kind.h', 'map/*.h'),
     'distribution': ('measurement/water_meter.h', 'hydraulic/*.h'),
     'drainage': ('drainage/*.h',),
     'hydrology': ('hydrology/*.h',),
