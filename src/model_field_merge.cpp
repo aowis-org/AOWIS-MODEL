@@ -5,6 +5,7 @@
 #include <aowis/model/serialization/model_field_merge_distribution.h>
 #include <aowis/model/serialization/model_field_merge_drainage.h>
 #include <aowis/model/serialization/model_field_merge_hydrology.h>
+#include <aowis/model/serialization/model_field_merge_simulation.h>
 
 namespace aowis::model
 {
@@ -21,6 +22,8 @@ std::optional<ModelFieldMerge> mergeModelFields(const QUuid &object_uuid,
         return mergeDrainageModelFields(object_uuid, kind, base, left, right, field_choices);
     if (kind.startsWith(QStringLiteral("hydrology.")))
         return mergeHydrologyModelFields(object_uuid, kind, base, left, right, field_choices);
+    if (kind.startsWith(QStringLiteral("simulation.")))
+        return mergeSimulationModelFields(object_uuid, kind, base, left, right, field_choices);
     return std::nullopt;
 }
 

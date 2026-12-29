@@ -15,7 +15,7 @@ now, details when an area is built.**
 | **Distribution** | Pressurized drinking water: pipes, pumps, valves, tanks, demands | Sewers, live readings | Yes |
 | **Hydrology** | Rain, subcatchments, runoff | Pipes, terrain rasters | Yes |
 | **Drainage** | Sewers and storm drains: manholes, conduits, storage, pumps, weirs, outfalls | Rain and runoff | Yes |
-| **Simulation** | Settings of a calculation, its results and problems | The solver itself, and the network it calculates | Only for distribution, inside that area |
+| **Simulation** | Settings of a calculation, its results and problems | The solver itself, and the network it calculates | Sewers with rain and runoff. Distribution still has its own |
 | **Measurement** | Sensors and meters, what they measure and where, what a reading means | The stored readings | Only the water meter |
 | **Control** | Commands, setpoints, schedules for real devices, who may do what | Control rules assumed in a simulation, which stay with their network | No |
 | **Electric** | Supply points, generators, solar, batteries, cables, tariffs | The pump itself | Reserved |
@@ -117,6 +117,8 @@ such as "add pipe", are not part of the model.
 | Catchment | Drainage network | `drainage_network_uuid` | Exists |
 | Storm | Rain series | Copied, `source_uuid` names the storm | Field exists, conversion missing |
 | Terrain outline | Subcatchment | Copied once, then edited by hand | Conversion missing |
+| Simulation setup | Catchment, drainage network | `catchment_uuid`, `drainage_network_uuid` | Exists |
+| Simulation result | Setup | `setup_uuid` | Exists |
 | Sensor | Any object it measures | The sensor holds the UUID | With measurement |
 | Rain sensor | Rain series | Copied excerpt (B4) | Field exists |
 | Demand point | Manhole | Water used becomes wastewater. Drainage holds the UUID of the demand point | With dry-weather flow |
@@ -162,7 +164,7 @@ No other repository used the changed fields of the rain series.
 | D2 | B2, B5 | A project has no time zone and no height reference. Terrain heights are EGM2008, and a network can use something else unnoticed. | Store both once per project | DVMDB, GUI |
 | D3 | B3 | A water meter is embedded in its demand point. It can't be moved to another place, or measure anything else. | Make meters objects of their own that point to what they measure | EPANET adapter, GUI, DVMDB |
 | D4 | B3 | Energy prices are stored in each pump and in the network options | Move tariffs to the supply point when electric is built | EPANET adapter, GUI, DVMDB |
-| D5 | B7 | The status of water network simulations lists EPANET's steps, such as `AddPipe` | Use the problem type of the sewer simulation there, too | EPANET adapter, GUI |
+| D5 | B7 | The status of water network simulations lists EPANET's steps, such as `AddPipe` | Use `SimulationProblem` of the sewer simulation there, too | EPANET adapter, GUI |
 | D6 | B3 | Time patterns and display units are needed by several areas, but belong to distribution | Move them to core when drainage first needs them | EPANET adapter |
 | D7 | B3 | Map annotations know only distribution and drainage | Add hydrology when the GUI draws subcatchments | GUI, DVMDB |
 | D8 | B3 | `project_id` of a storm is free text | Use the project UUID | Hydrology, GUI |

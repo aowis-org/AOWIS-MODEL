@@ -1389,6 +1389,7 @@ quantities:
     status: draft
     since: "0.2"
     ai_drafted: true
+    review_questions: [RQ-016]
 
   - id: cross_section_height
     unit: "m"

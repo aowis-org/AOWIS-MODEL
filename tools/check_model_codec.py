@@ -34,6 +34,8 @@ LIBRARY_HEADERS = {
     'distribution': ('measurement/water_meter.h', 'hydraulic/*.h'),
     'drainage': ('drainage/*.h',),
     'hydrology': ('hydrology/*.h',),
+    # Results and problems of simulations are not persisted.
+    'simulation': ('simulation/drainage_simulation_setup.h',),
 }
 # Persisted structs holding entity collections, with their root field merge.
 ROOT_MERGES = {
@@ -41,6 +43,8 @@ ROOT_MERGES = {
     'NetworkHydraulicDrainage': 'mergeDrainageRootFields',
     'HydrologyCatchment': 'mergeHydrologyRootFields',
 }
+# Persisted structs with a field merge that no root collection contains.
+SINGLE_ENTITIES = ('DrainageSimulationSetup',)
 NUMERIC_TYPES = {'double', 'int', 'quint64', 'qint64', 'quint32', 'qint32', 'float'}
 
 
@@ -97,7 +101,7 @@ def inspect(root):
         reached[type_name] = models[type_name]
         for field_type, _ in models[type_name]:
             visit(element_type(field_type))
-    for persisted_root in (*ROOT_MERGES, 'MapAnnotation', 'MapAnnotationLayer'):
+    for persisted_root in (*ROOT_MERGES, *SINGLE_ENTITIES, 'MapAnnotation', 'MapAnnotationLayer'):
         visit(persisted_root)
     return dict(sorted(reached.items()))
 
@@ -175,23 +179,22 @@ def check_root_merge(expected, codec):
 
 
 def check_entity_merges(expected, codec):
-    """Every element type of a root collection has a field merge naming all of
-    its fields. An unnamed field would silently keep the left side's value."""
-    for root in ROOT_MERGES:
-        for field_type, _ in expected[root]:
-            if not field_type.startswith('QList<'):
-                continue
-            entity = element_type(field_type)
-            matches = re.findall(r'std::optional<ModelFieldMerge> mergeFieldsForType<' + entity
-                                 + r'>\(.*?\n\{(.*?)\n\}', codec, flags=re.S)
-            if len(matches) != 1:
-                print(f'Missing mergeFieldsForType<{entity}>() in the codec.', file=sys.stderr)
+    """Every element type of a root collection and every single entity has a
+    field merge naming all of its fields. An unnamed field would silently keep
+    the left side's value."""
+    entities = [element_type(field_type) for root in ROOT_MERGES
+                for field_type, _ in expected[root] if field_type.startswith('QList<')]
+    for entity in (*entities, *SINGLE_ENTITIES):
+        matches = re.findall(r'std::optional<ModelFieldMerge> mergeFieldsForType<' + entity
+                             + r'>\(.*?\n\{(.*?)\n\}', codec, flags=re.S)
+        if len(matches) != 1:
+            print(f'Missing mergeFieldsForType<{entity}>() in the codec.', file=sys.stderr)
+            return False
+        named = re.findall(r'&' + entity + r'::(\w+), "(\w+)"', matches[0])
+        for _, name in expected[entity]:
+            if (name, name) not in named:
+                print(f'Field merge of {entity} does not merge {name}.', file=sys.stderr)
                 return False
-            named = re.findall(r'&' + entity + r'::(\w+), "(\w+)"', matches[0])
-            for _, name in expected[entity]:
-                if (name, name) not in named:
-                    print(f'Field merge of {entity} does not merge {name}.', file=sys.stderr)
-                    return False
     return True
 
 

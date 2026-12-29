@@ -2,7 +2,7 @@
 
 Shared C++ domain model for [AOWIS](https://aowis.org) applications, services, and infrastructure components.
 
-This repository provides common data structures and enums for representing AOWIS domain data. It currently covers projects, revisions, GIS coordinates, water distribution networks with their simulation configuration and results, drainage networks, and the hydrology of catchments. Electrical model structures are planned under the existing `electric` directory.
+This repository provides common data structures and enums for representing AOWIS domain data. It currently covers projects, revisions, GIS coordinates, water distribution networks with their simulation configuration and results, drainage networks, the hydrology of catchments, and the simulation setup and results of both. Electrical model structures are planned under the existing `electric` directory.
 
 The repository does not implement the AOWIS server, persistence, REST APIs, user interfaces, or a hydraulic simulation engine. Simulation engines and file-format adapters consume and translate the shared model defined here.
 
@@ -44,6 +44,7 @@ include/aowis/model/
 ├── hydraulic/        Water distribution network and simulation-domain models
 ├── hydrology/        Rain gauges, rain series and subcatchments
 ├── measurement/      Measurement-device models
+├── simulation/        Setup, results and problems of rain, runoff and sewer simulations
 ├── gis.h              Geographic and projected coordinate structures
 ├── project.h          Project metadata and lifecycle state
 ├── revision.h         Project revision metadata and lifecycle state
@@ -67,6 +68,7 @@ towards the core.
 | `AOWIS::ModelDistribution` | `src/distribution` | The pressurized water distribution network, its simulation options and results, and water meters |
 | `AOWIS::ModelDrainage` | `src/drainage` | The drainage network: manholes, outfalls, storage units, conduits, pumps, weirs and orifices |
 | `AOWIS::ModelHydrology` | `src/hydrology` | Rain gauges, rain series and subcatchments with infiltration |
+| `AOWIS::ModelSimulation` | `src/simulation` | Setup, results and problems of a simulation of rain, runoff and sewers |
 | `AOWIS::Model` | `src/model_field_merge.cpp` | Everything above, plus `mergeModelFields()` and `changedModelFields()`, which handle the entity kinds of every library |
 
 `serialization/model_codec.h`, `model_validation.h` and `model_field_merge.h`
@@ -74,7 +76,8 @@ cover the complete model. Each library has its own part, for example
 `serialization/model_codec_core.h` and `model_codec_distribution.h`.
 
 Hydrology and drainage are described in
-[docs/drainage-and-hydrology.md](docs/drainage-and-hydrology.md).
+[docs/drainage-and-hydrology.md](docs/drainage-and-hydrology.md), their simulation in
+[docs/drainage-simulation.md](docs/drainage-simulation.md).
 
 A new library gets its own `src/<library>` folder, is linked by `AOWIS::Model`,
 and is registered in `tools/check_model_codec.py`,
@@ -180,7 +183,7 @@ Names are ordered from the broad shared group to the specific concept so related
 - Hydraulic topology types use the `HydraulicNode*`, `HydraulicLink*`, and `HydraulicCurve*` groups.
 - Drainage topology types use the `DrainageNode*`, `DrainageLink*`, and `DrainageCurve*` groups, hydrology types the `Hydrology*` group.
 - Hydraulic controls use the `HydraulicControl*` group.
-- Simulation results and statuses use the `HydraulicSimulationResult*` and `HydraulicSimulationStatus*` groups.
+- Simulation results and statuses of the distribution network use the `HydraulicSimulationResult*` and `HydraulicSimulationStatus*` groups. Those of rain, runoff and sewers use `DrainageSimulation*`, and problems of any simulation `SimulationProblem*`.
 - Configuration types use their actual domain responsibility, for example `HydraulicSolverOptions`, `WaterQualityReactionOptions`, and `PumpEnergyOptions`.
 - Related member names use a shared snake_case prefix followed by the more specific concept.
 - Collection members keep the shared group prefix and use a plural specific name.

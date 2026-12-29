@@ -26,6 +26,7 @@ namespace aowis::model
 // the whole unit set against a change on the other side is "presentation_units".
 // "drainage.network_root" and "hydrology.catchment_root" are the root metadata
 // images of NetworkHydraulicDrainage and HydrologyCatchment.
+// "simulation.drainage_setup" is a DrainageSimulationSetup.
 // field_choices maps an explicitly conflicting field name to whether the
 // right side wins. Unknown names are rejected by the commit caller.
 std::optional<ModelFieldMerge> mergeModelFields(const QUuid &object_uuid,

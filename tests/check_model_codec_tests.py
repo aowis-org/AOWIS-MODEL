@@ -21,10 +21,12 @@ def run(source, *arguments, model=None, rules=None, codec=None, drainage_codec=N
                str(codec or source / 'src/distribution/model_codec.cpp'),
                str(drainage_codec or source / 'src/drainage/model_codec.cpp'),
                str(source / 'src/hydrology/model_codec.cpp'),
+               str(source / 'src/simulation/model_codec.cpp'),
                '--value-rules', str(source / 'src/core/model_value_validation.cpp'),
                str(rules or source / 'src/distribution/model_value_validation.cpp'),
                str(source / 'src/drainage/model_value_validation.cpp'),
-               str(source / 'src/hydrology/model_value_validation.cpp')]
+               str(source / 'src/hydrology/model_value_validation.cpp'),
+               str(source / 'src/simulation/model_value_validation.cpp')]
     command.extend(arguments)
     return subprocess.run(command, capture_output=True, text=True)
 
@@ -45,14 +47,14 @@ def main():
         expect(result.returncode == 0, 'unchanged sources rejected: ' + result.stderr)
         generated = output.read_text(encoding='utf-8')
         count = len(re.findall(r'struct ModelEnumValues<', generated))
-        expect(count == 53, f'expected 53 persisted enums, got {count}')
+        expect(count == 57, f'expected 57 persisted enums, got {count}')
         expect('HydraulicLinkValveType::PCV' in generated, 'valve enumerators missing')
         expect('HydraulicNodeElevationInputType::TerrainElevationAndOffset' in generated,
                'aliased enum missing')
         expect('HydraulicSimulationTimestepEventType' not in generated, 'non-persisted enum emitted')
         # The per-library tables partition the full one.
         library_tables = [(scratch / f'{library}_enum_values.inc').read_text(encoding='utf-8')
-                          for library in ('core', 'distribution', 'drainage', 'hydrology')]
+                          for library in ('core', 'distribution', 'drainage', 'hydrology', 'simulation')]
         listed = [set(re.findall(r'struct ModelEnumValues<(\w+)>', table)) for table in library_tables]
         expect(listed[0] == {'ValueKind', 'EntityModelRole', 'MapAnnotationDomain', 'MapAnnotationTextSize'},
                f'unexpected core enums {listed[0]}')

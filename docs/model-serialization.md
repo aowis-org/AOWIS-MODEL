@@ -74,6 +74,9 @@ Where a simulator needs an order (for example EPANET resolves simple
 controls acting on the same link at the same time by input order), an
 exporter should write the canonical order so that the result is reproducible.
 
+`DrainageSimulationSetup` is a single entity in no collection. Its merge kind is
+`simulation.drainage_setup`. Simulation results have no canonical encoding.
+
 ## Project units
 
 `NetworkHydraulicDistribution::presentation_units` (`NetworkPresentationUnits`, empty by

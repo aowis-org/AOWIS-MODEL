@@ -1,6 +1,6 @@
 # Model value rules
 
-Every hydraulic, drainage and hydrology model value is checked before it is stored, and again when it is read.
+Every hydraulic, drainage, hydrology and simulation setup value is checked before it is stored, and again when it is read.
 
 **Principle.** Impossible values are rejected. Values a draft has not set yet are accepted: zero, empty lists and null references. Whether a model is complete enough to simulate is checked when it is exported to a simulator, not here. For example, a valve with diameter 0 can be stored, but a valve with diameter −1 cannot.
 
@@ -172,6 +172,20 @@ never constrain or change a hydraulic value.
 | `curve_number` | > 0 … 100 |
 | `soil_drying_time_s` | > 0 s |
 | Subcatchment outlet | not the subcatchment itself |
+
+### Drainage simulation setup
+
+| Field | Rule |
+|---|---|
+| `start_utc`, `time_zone_iana` | as for rain series |
+| `duration_s` | any (0 = not set) |
+| `start_report_s` | before the end, once the duration is set |
+| `timestep_report_s` | > 0 s; once the duration is set, not above it and at most 1000000 reported times |
+| `timestep_runoff_wet_s`, `timestep_runoff_dry_s` | > 0 s, dry ≥ wet |
+| `timestep_routing_s` | > 0 s, not above the reporting step |
+| `timestep_routing_minimum_s` | > 0 s, not above the routing step |
+| `maximum_courant_number`, `maximum_head_error_m`, `minimum_node_surface_area_m2` | > 0 |
+| `maximum_trials` | ≥ 1 |
 
 ## Changing a rule
 

@@ -169,6 +169,25 @@ questions:
       Store the height reference once per project (D2 in boundaries.md) and convert terrain
       heights to it.
 
+  - id: RQ-016
+    title: Overloaded and flooded manholes
+    audience: engineers
+    status: open
+    quantities: [surcharge_depth]
+    question: >-
+      From which water level do you call a sewer overloaded, and from which a manhole
+      flooded? Do your rules use other limits, such as a safety distance below the cover?
+    example: >-
+      The highest pipe in a manhole ends 0.8 m above the bottom, and the cover is at 2.5 m.
+      The water rises to 1.5 m.
+    provisional: >-
+      Overloaded (surcharged) as soon as the water reaches the top of the highest connected
+      pipe, here at 0.8 m. Flooded only when water comes out at the cover.
+    reason: SWMM uses the same two limits, so its results can be compared.
+    follow_up: >-
+      None if confirmed. Another limit would be an additional result and would not change
+      these two.
+
   # ---- Software choices, not in the questionnaire ----
 
   - id: RQ-008

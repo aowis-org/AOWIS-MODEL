@@ -1,7 +1,8 @@
 # Drainage and hydrology model
 
 Two independent libraries describe a sewer system and the rain it carries. Neither
-contains anything specific to a solver.
+contains anything specific to a solver. Simulation settings and results are in a third one,
+see [drainage-simulation.md](drainage-simulation.md).
 
 | Library | Root | Entities |
 |---|---|---|
@@ -52,7 +53,7 @@ choice, and some would change a field once they are decided.
 | Field | Quantity | Open question |
 |---|---|---|
 | `structure_depth_m` | `structure_depth` | |
-| `surcharge_depth_m` | `surcharge_depth` | |
+| `surcharge_depth_m` | `surcharge_depth` | RQ-016 |
 | `initial_water_depth_m`, `startup_water_depth_m`, `shutoff_water_depth_m`, `water_depth_m` | `water_depth` | RQ-002 |
 | `cross_section_height_m`, `cross_section_width_m` | `cross_section_height`, `cross_section_width` | RQ-003 |
 | `weir_discharge_coefficient`, `orifice_discharge_coefficient` | same name | RQ-005 |
@@ -72,6 +73,19 @@ choice, and some would change a field once they are decided.
 | `saturated_hydraulic_conductivity_mm_per_h` | `saturated_hydraulic_conductivity` | |
 | `soil_moisture_deficit`, `curve_number` | same name | |
 
+These fields of a [simulation](drainage-simulation.md) use draft quantities, too:
+
+| Field | Quantity | Open question |
+|---|---|---|
+| `water_depth_m`, `maximum_water_depth_m` | `water_depth` | RQ-002 |
+| `rainfall_intensity_mm_per_h` | `rainfall_intensity` | RQ-006 |
+| `total_rainfall_depth_mm` | `rainfall_depth` | RQ-006 |
+| `infiltration_rate_mm_per_h` | `infiltration_rate` | |
+| `total_infiltration_depth_mm` | `infiltration_depth` | |
+| `total_runoff_depth_mm` | `runoff_depth` | |
+| `maximum_courant_number` | `courant_number` | |
+| `runoff_continuity_error_percent`, `network_continuity_error_percent` | `continuity_error_percentage` | |
+
 Some published quantities used here have open questions, too:
 
 | Field | Quantity | Open question |
@@ -84,8 +98,6 @@ them.
 
 ## Not included yet
 
-- Simulation options (duration, time steps, routing method) and results. Rain, runoff
-  and drainage share them, so they belong to neither library alone.
 - Dry-weather flow and other direct inflows, and evaporation and seepage.
 - Trapezoidal and other open channels, force mains with their own friction formula.
 - Side-flow and roadway weirs. Their coefficients need a decision in the measurement

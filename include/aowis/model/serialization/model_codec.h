@@ -7,6 +7,7 @@
 #include <aowis/model/serialization/model_codec_distribution.h>
 #include <aowis/model/serialization/model_codec_drainage.h>
 #include <aowis/model/serialization/model_codec_hydrology.h>
+#include <aowis/model/serialization/model_codec_simulation.h>
 
 
 

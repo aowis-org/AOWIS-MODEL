@@ -24,12 +24,14 @@ set(AOWIS_MODEL_CODEC_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/model_codec.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/distribution/model_codec.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/drainage/model_codec.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/hydrology/model_codec.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hydrology/model_codec.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/simulation/model_codec.cpp")
 set(AOWIS_MODEL_VALUE_RULE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/model_value_validation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/distribution/model_value_validation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/drainage/model_value_validation.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/hydrology/model_value_validation.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hydrology/model_value_validation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/simulation/model_value_validation.cpp")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${AOWIS_MODEL_SCHEMA_HEADERS}
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_model_codec.py"
@@ -57,6 +59,7 @@ message(STATUS "AOWIS MODEL codec: ${AOWIS_MODEL_CODEC_SCHEMA_OUTPUT}")
 #   AOWIS::Model -> AOWIS::ModelDistribution -> AOWIS::ModelCore
 #                -> AOWIS::ModelDrainage     ->
 #                -> AOWIS::ModelHydrology    ->
+#                -> AOWIS::ModelSimulation   ->
 #
 # AOWIS::Model is the complete model. tests/library_boundaries_test.py assigns
 # every file to its library and verifies the include directions.
@@ -183,6 +186,23 @@ add_library(aowis-model-hydrology STATIC
 aowis_model_configure_library(aowis-model-hydrology ModelHydrology)
 target_link_libraries(aowis-model-hydrology PUBLIC AOWIS::ModelCore)
 
+# Simulation: setup, results and problems of rain, runoff and drainage network
+# together. Refers to the simulated entities by UUID only.
+add_library(aowis-model-simulation STATIC
+    src/simulation/drainage_simulation_result.cpp
+    src/simulation/model_codec.cpp
+    src/simulation/model_value_validation.cpp
+
+    include/aowis/model/serialization/model_codec_simulation.h
+    include/aowis/model/serialization/model_field_merge_simulation.h
+    include/aowis/model/serialization/model_validation_simulation.h
+    include/aowis/model/simulation/drainage_simulation_result.h
+    include/aowis/model/simulation/drainage_simulation_setup.h
+    include/aowis/model/simulation/simulation_problem.h
+)
+aowis_model_configure_library(aowis-model-simulation ModelSimulation)
+target_link_libraries(aowis-model-simulation PUBLIC AOWIS::ModelCore)
+
 # The complete model, and the operations spanning every library.
 add_library(aowis-model STATIC
     src/model_field_merge.cpp
@@ -193,7 +213,8 @@ add_library(aowis-model STATIC
 )
 aowis_model_configure_library(aowis-model Model)
 target_link_libraries(aowis-model PUBLIC
-    AOWIS::ModelDistribution AOWIS::ModelDrainage AOWIS::ModelHydrology AOWIS::ModelCore)
+    AOWIS::ModelDistribution AOWIS::ModelDrainage AOWIS::ModelHydrology
+    AOWIS::ModelSimulation AOWIS::ModelCore)
 # Used only by existing downstream enum-verification regression tests.
 set_property(TARGET aowis-model PROPERTY
     AOWIS_MODEL_ENUM_DIR "${AOWIS_MODEL_GENERATED_DIR}")
@@ -206,7 +227,7 @@ include(GNUInstallDirs)
 
 install(
     TARGETS aowis-model aowis-model-core aowis-model-distribution
-        aowis-model-drainage aowis-model-hydrology
+        aowis-model-drainage aowis-model-hydrology aowis-model-simulation
     EXPORT AOWISModelTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -283,6 +304,10 @@ if(BUILD_TESTING)
     add_executable(aowis-model-hydrology-library-test tests/model_hydrology_library_test.cpp)
     target_link_libraries(aowis-model-hydrology-library-test PRIVATE AOWIS::ModelHydrology)
     add_test(NAME aowis-model-hydrology-library COMMAND aowis-model-hydrology-library-test)
+
+    add_executable(aowis-model-simulation-library-test tests/model_simulation_library_test.cpp)
+    target_link_libraries(aowis-model-simulation-library-test PRIVATE AOWIS::ModelSimulation)
+    add_test(NAME aowis-model-simulation-library COMMAND aowis-model-simulation-library-test)
 
     add_test(NAME aowis-model-library-boundaries
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/library_boundaries_test.py"
