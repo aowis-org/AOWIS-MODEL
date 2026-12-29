@@ -5,15 +5,19 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 EXIT_MISSING_YAML = 77
 SOURCES = (
     'standard/quantities.yaml',
     'standard/requirements.yaml',
+    'standard/review_questions.yaml',
+    'docs/drainage-and-hydrology.md',
     'include/aowis/model/units/unit_profile.h',
 )
 REGISTRY = 'include/aowis/model/units/canonical_registry.h'
 WIKI = 'standard/generated/wiki'
+QUESTIONNAIRE = 'standard/generated/questionnaire.docx'
 
 NEW_QUANTITY = '''
   - id: test_quantity
@@ -32,9 +36,93 @@ def run(generator, root, *options):
                           text=True, capture_output=True, check=False)
 
 
+def questionnaire_text(root):
+    with zipfile.ZipFile(root / QUESTIONNAIRE) as archive:
+        return archive.read('word/document.xml').decode('utf-8')
+
+
 def expect(condition, message):
     if not condition:
         raise AssertionError(message)
+
+
+def check_review_questions(root, generator, rejects):
+    quantities = root / 'standard/quantities.yaml'
+    questions = root / 'standard/review_questions.yaml'
+    docs = root / 'docs/drainage-and-hydrology.md'
+
+    def change(path, before, after):
+        text = path.read_text(encoding='utf-8')
+        expect(before in text, f'{path.name} does not contain "{before}"')
+        path.write_text(text.replace(before, after, 1), encoding='utf-8')
+
+    # The test data must not depend on which questions are still open.
+    quantity = NEW_QUANTITY.replace(
+        'definition: Test definition',
+        'definition: Definition to check\n    ai_drafted: true\n'
+        '    review_questions: [RQ-998, RQ-999]')
+    question = '''
+  - id: RQ-998
+    title: Test title
+    audience: engineers
+    status: open
+    quantities: [test_quantity]
+    question: Question for engineers?
+    provisional: Choice
+    reason: Reason
+    follow_up: Internal task
+'''
+    second = (question.replace('RQ-998', 'RQ-999')
+              .replace('audience: engineers', 'audience: project')
+              .replace('for engineers', 'for programmers'))
+    change(quantities, '\nquantities:\n', '\nquantities:\n' + quantity)
+    change(questions, '\nquestions:\n', '\nquestions:\n' + question + second)
+    with docs.open('a', encoding='utf-8') as file:
+        file.write('\n| `test_quantity` | RQ-998, RQ-999 |\n')
+    result = run(generator, root)
+    expect(result.returncode == 0, result.stderr)
+    text = questionnaire_text(root)
+    for part, listed in (('Question for engineers?', True), ('Definition to check', True),
+                         ('Question for programmers?', False), ('Internal task', False),
+                         ('test_quantity', False)):
+        expect((part in text) == listed, f'questionnaire: wrong handling of "{part}"')
+
+    answer = ('reviewers:\n  - {id: R1, role: Tester}\nanswers:\n  - {reviewer: R1, '
+              'question: RQ-998, date: "2027-01-31", text: Fine}\n')
+    data = questions.read_text(encoding='utf-8')
+    data = data[:data.index('\nreviewers:') + 1] + answer
+    questions.write_text(data, encoding='utf-8')
+    result = run(generator, root)
+    expect(result.returncode == 0, result.stderr)
+
+    # Every broken pointer and incomplete entry is rejected.
+    for path, before, after, message in (
+            (quantities, '[RQ-998, RQ-999]', '[RQ-998]', 'RQ-999: names test_quantity'),
+            (quantities, '[RQ-998, RQ-999]', '[RQ-998, RQ-999, RQ-997]',
+             'test_quantity: names RQ-997'),
+            (questions, 'quantities: [test_quantity]', 'quantities: [test_quantity, none]',
+             'RQ-998: names none'),
+            (docs, '| RQ-998, RQ-999 |', '| RQ-998 |', 'must name RQ-998, RQ-999'),
+            (docs, '| RQ-998, RQ-999 |', '| RQ-998, RQ-999, RQ-997 |', 'must name RQ-998'),
+            (questions, 'status: open', 'status: decided', 'RQ-998: a decision is needed'),
+            (questions, 'audience: engineers', 'audience: all', 'RQ-998: audience must be'),
+            (questions, 'role: Tester', 'role: Tester, name: A B', 'R1: a name needs'),
+            (questions, 'reviewer: R1', 'reviewer: R2', 'unknown reviewer "R2"'),
+            (questions, 'question: RQ-998', 'question: RQ-997', 'unknown question "RQ-997"'),
+            (questions, '2027-01-31', '31.1.2027', 'date must be YYYY-MM-DD')):
+        content = path.read_text(encoding='utf-8')
+        change(path, before, after)
+        rejects(message)
+        path.write_text(content, encoding='utf-8')
+
+    # A decided question leaves the questionnaire and the tables of the docs.
+    change(questions, 'status: open', 'status: decided\n    decision: Done')
+    rejects('must name RQ-999')
+    change(docs, '| RQ-998, RQ-999 |', '| RQ-999 |')
+    result = run(generator, root)
+    expect(result.returncode == 0, result.stderr)
+    expect('Question for engineers?' not in questionnaire_text(root),
+           'questionnaire contains a decided question')
 
 
 def main():
@@ -113,6 +201,9 @@ def main():
             original_requirements.replace('levels: [MUST]', 'levels: [MAY]', 1),
             encoding='utf-8')
         rejects('levels must be [MUST]')
+        requirements.write_text(original_requirements, encoding='utf-8')
+
+        check_review_questions(root, generator, rejects)
     print('The generated standard files are correct.')
     return 0
 

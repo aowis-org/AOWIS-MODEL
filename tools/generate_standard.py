@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 """Generate the C++ registry, wiki tables and JSON from the AOWIS standard.
 
-Reads standard/quantities.yaml and standard/requirements.yaml and writes:
+Reads quantities.yaml, requirements.yaml and review_questions.yaml in standard/
+and writes:
 - include/aowis/model/units/canonical_registry.h: every quantity listed in
   unit_profile.h, in that order, because conversion.h requires both lists to
   match. Quantities that the C++ model does not use yet are left out;
 - standard/generated/wiki/*.wiki: one page per quantity table and per
   requirement group;
-- standard/generated/*.json: the same content for other software.
+- standard/generated/*.json: the same content for other software;
+- standard/generated/questionnaire.docx: the open questions for water engineers
+  and the definitions marked ai_drafted, to be sent out for review.
 
 The wiki and JSON output contain only entries with the status "published". An
 entry cannot be published while it is marked ai_drafted.
+
+Quantities and review questions must name each other, and the quantity tables in
+docs/drainage-and-hydrology.md must name the open questions.
 
 With --check, nothing is written. The run fails if a generated file is missing,
 outdated or no longer needed.
@@ -18,6 +24,7 @@ outdated or no longer needed.
 Requires PyYAML.
 """
 import argparse
+import datetime
 import json
 import pathlib
 import re
@@ -28,12 +35,17 @@ try:
 except ImportError:
     yaml = None
 
+sys.dont_write_bytecode = True  # Keeps __pycache__ out of tools/ and model.zip.
+from questionnaire_docx import render_questionnaire
+
 EXIT_MISSING_YAML = 77  # CTest reports this exit code as a skipped test.
 
 REGISTRY = 'include/aowis/model/units/canonical_registry.h'
 UNIT_PROFILE = 'include/aowis/model/units/unit_profile.h'
 QUANTITIES = 'standard/quantities.yaml'
 REQUIREMENTS = 'standard/requirements.yaml'
+QUESTIONS = 'standard/review_questions.yaml'
+QUESTION_DOCS = 'docs/drainage-and-hydrology.md'
 GENERATED = 'standard/generated'
 
 STATUSES = {'draft', 'published'}
@@ -45,7 +57,7 @@ QUANTITY_REQUIRED = {
 }
 QUANTITY_OPTIONAL = {
     'unit_name': TEXT, 'usage': TEXT, 'source': TEXT, 'sign': TEXT,
-    'reference': TEXT, 'swmm': TEXT, 'open_question': TEXT,
+    'reference': TEXT, 'swmm': TEXT, 'review_questions': list,
     'minimum': NUMBER, 'maximum': NUMBER,
     'exclusive_minimum': NUMBER, 'exclusive_maximum': NUMBER,
     'ai_drafted': bool, 'missing_on_wiki': bool,
@@ -54,6 +66,17 @@ REQUIREMENT_REQUIRED = {
     'id': TEXT, 'group': TEXT, 'levels': list, 'status': TEXT, 'text': TEXT,
 }
 REQUIREMENT_OPTIONAL = {'ai_drafted': bool}
+AUDIENCES = {'engineers', 'project'}
+QUESTION_REQUIRED = {
+    'id': TEXT, 'title': TEXT, 'audience': TEXT, 'status': TEXT,
+    'quantities': list, 'question': TEXT, 'provisional': TEXT, 'reason': TEXT,
+    'follow_up': TEXT,
+}
+QUESTION_OPTIONAL = {'example': TEXT, 'decision': TEXT}
+REVIEWER_REQUIRED = {'id': TEXT, 'role': TEXT}
+REVIEWER_OPTIONAL = {'name': TEXT, 'name_permission': bool}
+ANSWER_REQUIRED = {'reviewer': TEXT, 'date': TEXT, 'text': TEXT}
+ANSWER_OPTIONAL = {'question': TEXT, 'quantity': TEXT}
 QUANTITY_JSON_FIELDS = (
     'id', 'unit', 'unit_name', 'suffix', 'category', 'definition', 'usage',
     'source', 'since')
@@ -209,6 +232,90 @@ def check_requirements(data, errors):
     return complete_groups, complete
 
 
+def complete_entries(data, name, required, optional, errors):
+    """Return the entries of a list in review_questions.yaml that are complete."""
+    entries = []
+    for index, entry in enumerate(data.get(name) or []):
+        label = entry.get('id') if isinstance(entry, dict) else None
+        label = label or f'{name} number {index + 1}'
+        if check_fields(entry, label, required, optional, errors):
+            entries.append(entry)
+    return entries
+
+
+def check_questions(data, quantities, errors):
+    questions = complete_entries(
+        data, 'questions', QUESTION_REQUIRED, QUESTION_OPTIONAL, errors)
+    reviewers = complete_entries(
+        data, 'reviewers', REVIEWER_REQUIRED, REVIEWER_OPTIONAL, errors)
+    answers = complete_entries(
+        data, 'answers', ANSWER_REQUIRED, ANSWER_OPTIONAL, errors)
+    check_unique(questions, errors)
+    check_unique(reviewers, errors)
+
+    for entry in questions:
+        label = entry['id']
+        if not re.fullmatch(r'RQ-\d{3}', label):
+            errors.append(f'{label}: id must be RQ- and three digits')
+        if entry['audience'] not in AUDIENCES:
+            errors.append(f'{label}: audience must be engineers or project')
+        if entry['status'] not in ('open', 'decided'):
+            errors.append(f'{label}: status must be open or decided')
+        elif (entry['status'] == 'decided') != ('decision' in entry):
+            errors.append(f'{label}: a decision is needed if, and only if, it is decided')
+        if not entry['quantities']:
+            errors.append(f'{label}: names no quantity')
+
+    # Both sides must name each other.
+    by_quantity = {(name, entry['id'])
+                   for entry in questions for name in entry['quantities']}
+    by_question = {(entry['id'], name)
+                   for entry in quantities for name in entry.get('review_questions', [])}
+    for name, question in sorted(by_quantity - by_question):
+        errors.append(f'{question}: names {name}, which does not exist or does not '
+                      'name the question')
+    for name, question in sorted(by_question - by_quantity):
+        errors.append(f'{name}: names {question}, which does not exist or does not '
+                      'name the quantity')
+
+    for entry in reviewers:
+        if 'name' in entry and not entry.get('name_permission'):
+            errors.append(f'{entry["id"]}: a name needs name_permission: true')
+    known = {'question': {entry['id'] for entry in questions},
+             'quantity': {entry['id'] for entry in quantities}}
+    for index, entry in enumerate(answers):
+        label = f'answers number {index + 1}'
+        targets = [name for name in known if name in entry]
+        if len(targets) != 1:
+            errors.append(f'{label}: must name either a question or a quantity')
+        for name in targets:
+            if entry[name] not in known[name]:
+                errors.append(f'{label}: unknown {name} "{entry[name]}"')
+        if entry['reviewer'] not in {reviewer['id'] for reviewer in reviewers}:
+            errors.append(f'{label}: unknown reviewer "{entry["reviewer"]}"')
+        try:
+            datetime.date.fromisoformat(entry['date'])
+        except ValueError:
+            errors.append(f'{label}: date must be YYYY-MM-DD')
+    return questions
+
+
+def check_question_docs(text, quantities, questions, errors):
+    """Every table row must name exactly the open questions of its quantities."""
+    is_open = {entry['id'] for entry in questions if entry['status'] == 'open'}
+    by_quantity = {entry['id']: is_open.intersection(entry.get('review_questions', []))
+                   for entry in quantities}
+    for number, line in enumerate(text.splitlines(), start=1):
+        if not line.startswith('|'):
+            continue
+        named = set(re.findall(r'RQ-\d{3}', line))
+        expected = set().union(*(by_quantity.get(name, ())
+                                 for name in re.findall(r'`(\w+)`', line)))
+        if named != expected:
+            errors.append(f'{QUESTION_DOCS}:{number}: must name '
+                          f'{", ".join(sorted(expected)) or "no review question"}')
+
+
 def cpp_quantity_ids(profile):
     return re.findall(r'UnitField\{"[^"]*",\s*"([^"]+)"', profile)
 
@@ -318,14 +425,19 @@ def load_yaml(path):
 
 
 def generate(root):
-    """Return the content of every generated file by its path in the repository."""
+    """Return every generated file as bytes by its path in the repository."""
     errors = []
     categories, quantities = check_quantities(load_yaml(root / QUANTITIES), errors)
     groups, requirements = check_requirements(load_yaml(root / REQUIREMENTS), errors)
+    questions = check_questions(load_yaml(root / QUESTIONS), quantities, errors)
+    check_question_docs((root / QUESTION_DOCS).read_text(encoding='utf-8'),
+                        quantities, questions, errors)
     ids = cpp_quantity_ids((root / UNIT_PROFILE).read_text(encoding='utf-8'))
     files = {REGISTRY: render_registry(quantities, ids, errors)}
     if errors:
         raise StandardError('\n'.join(errors))
+    files[f'{GENERATED}/questionnaire.docx'] = render_questionnaire(
+        categories, quantities, questions)
 
     quantities = published(quantities)
     requirements = published(requirements)
@@ -355,12 +467,14 @@ def generate(root):
             {name: entry[name] for name in ('id', 'group', 'levels', 'text')}
             for entry in requirements],
     })
-    return files
+    return {name: content if isinstance(content, bytes) else content.encode('utf-8')
+            for name, content in files.items()}
 
 
 def obsolete_files(root, files):
     folder = root / GENERATED
-    paths = [*folder.glob('*.json'), *folder.glob('wiki/*.wiki')]
+    paths = [*folder.glob('*.json'), *folder.glob('wiki/*.wiki'),
+             *folder.glob('*.docx')]
     names = {path.relative_to(root).as_posix() for path in paths}
     return sorted(names - set(files))
 
@@ -388,7 +502,7 @@ def main():
     changed = [
         name for name, content in files.items()
         if not (root / name).is_file()
-        or (root / name).read_text(encoding='utf-8') != content]
+        or (root / name).read_bytes() != content]
     obsolete = obsolete_files(root, files)
     if arguments.check:
         for name in changed:
@@ -404,7 +518,7 @@ def main():
     # Unchanged files keep their timestamps, so nothing is rebuilt needlessly.
     for name in changed:
         (root / name).parent.mkdir(parents=True, exist_ok=True)
-        (root / name).write_text(files[name], encoding='utf-8')
+        (root / name).write_bytes(files[name])
         print(f'Wrote {name}')
     for name in obsolete:
         (root / name).unlink()

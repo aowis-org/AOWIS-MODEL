@@ -209,6 +209,8 @@ A model change that introduces or modifies a measured quantity should identify:
 
 Change measurement requirements and quantities in the YAML files, run `./tools/generate_standard.py`, and commit the generated files with them. Then copy the changed pages to the wiki. [standard/README.md](standard/README.md) describes the steps.
 
+Open questions about quantities, with the provisional choices the model builds on, are in [`standard/review_questions.yaml`](standard/review_questions.yaml). Water engineers can answer them in the [questionnaire](standard/generated/questionnaire.docx).
+
 Changes to other domain rules on the wiki that affect the concrete data model should be accompanied by the corresponding model update, or by a clearly documented follow-up task.
 
 ## License

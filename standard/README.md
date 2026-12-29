@@ -7,7 +7,8 @@ standard, so that the wiki and the code can both be updated from one place.
 |---|---|
 | `requirements.yaml` | The numbered REQ-MEAS and REQ-MEAS-UI requirements. |
 | `quantities.yaml` | Every measurement quantity with its one canonical unit. |
-| `generated/` | Wiki pages and JSON files made from the two YAML files. |
+| `review_questions.yaml` | Open questions about the quantities, provisional choices, and the answers of reviewers. |
+| `generated/` | Wiki pages, JSON files and the questionnaire for water engineers, made from the YAML files. |
 
 `include/aowis/model/units/canonical_registry.h` is generated from `quantities.yaml`,
 too. Never edit generated files by hand. See [LICENSE.md](LICENSE.md) for the licenses.
@@ -26,13 +27,35 @@ Building the library doesn't need PyYAML. The test is skipped if PyYAML is missi
 
 1. Check the unit, the meaning, the limits and the sign rule against a trusted source.
 2. Write the definition in your own words.
-3. Decide the `open_question`, if there is one, and delete it.
+3. Decide its open `review_questions`, if there are any. See [Review](#review-by-water-engineers).
 4. Delete `ai_drafted`, and `missing_on_wiki` if it is there. Set `status: published`.
 5. Fill in `usage` if the last column of the wiki table should not be empty.
 6. Run the generator, and copy the changed file from `generated/wiki/` to the wiki.
 
 Only published entries reach the wiki pages and the JSON files. The generator refuses
 to publish an entry that is still marked `ai_drafted`.
+
+### Review by water engineers
+
+`review_questions.yaml` is the only place for open questions. Until a question is
+decided, build on its provisional choice.
+
+1. Send `generated/questionnaire.docx` to the reviewers. It contains the open questions
+   with the audience `engineers`, and every definition marked `ai_drafted`.
+2. Enter each reviewer under `reviewers`, by role. Add a name only with their permission.
+3. Enter what they wrote under `answers`.
+4. Once a question is decided, set `status: decided`, write the `decision`, and do what
+   `follow_up` says. Remove the ID from the tables in
+   [drainage-and-hydrology.md](../docs/drainage-and-hydrology.md). Keep the pointers in
+   both YAML files, so that the reason for a choice can still be found.
+5. Run the generator. Decided questions disappear from the questionnaire.
+
+Never reuse an ID, and never change the meaning of a question that was already sent.
+Add a new one instead.
+
+A question and its quantities name each other. The generator and the test
+`aowis-model-standard` fail if one side is missing, or if the tables in
+drainage-and-hydrology.md don't name exactly the open questions of their quantities.
 
 ### Wiki pages
 
@@ -81,7 +104,7 @@ The group REQ-MEAS-UNI is in the wiki's index but has no numbered requirements y
 | `since` | Version of the standard that introduces it. Provisional: the standard has no version numbers yet. |
 | `ai_drafted` | `true` if an AI wrote the definition. Remove it once a person has reviewed and rewritten the entry (REQ-AI-001 to REQ-AI-008). |
 | `missing_on_wiki` | `true` if the code has the quantity but the wiki does not. |
-| `open_question` | A decision still to be made. Remove it once decided. |
+| `review_questions` | IDs of the questions about this quantity in `review_questions.yaml`. |
 
 Only `id`, `unit`, `suffix`, `category`, `definition`, `status` and `since` are
 required, and `unit_name` for every unit other than `1`.
@@ -90,6 +113,25 @@ For published quantities, `sign`, `reference`, `swmm` and the limits are not on 
 wiki. They are AI-drafted proposals, not in any generated file, and partly based on
 [model-value-rules.md](../docs/model-value-rules.md). A single field in the model may
 have stricter limits than its quantity; those are listed there.
+
+## Review questions
+
+| Field | Meaning |
+|---|---|
+| `id` | `RQ-` and three digits. |
+| `title`, `question`, `example` | The question in plain engineering language. The example is optional. |
+| `audience` | `engineers` if it belongs in the questionnaire, `project` for software choices. |
+| `status` | `open` or `decided`. |
+| `quantities` | The quantities it affects. |
+| `provisional`, `reason` | What we use until the question is decided, and why. |
+| `follow_up` | What has to change in the standard or the model if the provisional choice is confirmed. |
+| `decision` | The final choice. Only for decided questions. |
+
+An entry under `reviewers` has an `id` and a `role`, and may have a `name` with
+`name_permission: true`. An entry under `answers` has a `reviewer`, a `date`, a `text`,
+and either a `question` or, for a comment on a definition, a `quantity`.
+
+## What is not a quantity
 
 Counts, priorities and other plain numbers are not quantities and do not belong here.
 Coefficients whose unit depends on another parameter, such as the emitter coefficient

@@ -42,28 +42,39 @@ These fields use draft quantities of the [measurement standard](../standard/READ
 Their names or units may still change when the drafts are reviewed. All other
 measured fields use published quantities.
 
-| Field | Quantity |
-|---|---|
-| `structure_depth_m` | `structure_depth` |
-| `surcharge_depth_m` | `surcharge_depth` |
-| `initial_water_depth_m`, `startup_water_depth_m`, `shutoff_water_depth_m`, `water_depth_m` | `water_depth` |
-| `cross_section_height_m`, `cross_section_width_m` | `cross_section_height`, `cross_section_width` |
-| `weir_discharge_coefficient`, `orifice_discharge_coefficient` | same name |
-| `rainfall_intensity_mm_per_h` | `rainfall_intensity` |
-| `catchment_area_calculated_m2`, `catchment_area_measured_m2` | `catchment_area` |
-| `catchment_width_m` | `catchment_width` |
-| `surface_slope_percent` | `surface_slope` |
-| `impervious_area_percent` | `impervious_area_percentage` |
-| `zero_depression_storage_percent` | `zero_depression_storage_percentage` |
-| `internally_routed_runoff_percent` | `internally_routed_runoff_percentage` |
-| `overland_flow_roughness_impervious`, `overland_flow_roughness_pervious` | `overland_flow_roughness_coefficient` |
-| `depression_storage_depth_impervious_mm`, `depression_storage_depth_pervious_mm` | `depression_storage_depth` |
-| `maximum_infiltration_rate_mm_per_h`, `minimum_infiltration_rate_mm_per_h` | `infiltration_rate` |
-| `maximum_infiltration_depth_mm` | `infiltration_depth` |
-| `infiltration_decay_coefficient_per_h` | `infiltration_decay_coefficient` |
-| `soil_suction_head_mm` | `soil_suction_head` |
-| `saturated_hydraulic_conductivity_mm_per_h` | `saturated_hydraulic_conductivity` |
-| `soil_moisture_deficit`, `curve_number` | same name |
+The last column names the open questions in
+[review_questions.yaml](../standard/review_questions.yaml). Each has a provisional
+choice, and some would change a field once they are decided.
+
+| Field | Quantity | Open question |
+|---|---|---|
+| `structure_depth_m` | `structure_depth` | |
+| `surcharge_depth_m` | `surcharge_depth` | |
+| `initial_water_depth_m`, `startup_water_depth_m`, `shutoff_water_depth_m`, `water_depth_m` | `water_depth` | RQ-002 |
+| `cross_section_height_m`, `cross_section_width_m` | `cross_section_height`, `cross_section_width` | RQ-003 |
+| `weir_discharge_coefficient`, `orifice_discharge_coefficient` | same name | RQ-005 |
+| `rainfall_intensity_mm_per_h` | `rainfall_intensity` | RQ-006 |
+| `catchment_area_calculated_m2`, `catchment_area_measured_m2` | `catchment_area` | |
+| `catchment_width_m` | `catchment_width` | |
+| `surface_slope_percent` | `surface_slope` | |
+| `impervious_area_percent` | `impervious_area_percentage` | |
+| `zero_depression_storage_percent` | `zero_depression_storage_percentage` | |
+| `internally_routed_runoff_percent` | `internally_routed_runoff_percentage` | |
+| `overland_flow_roughness_impervious`, `overland_flow_roughness_pervious` | `overland_flow_roughness_coefficient` | |
+| `depression_storage_depth_impervious_mm`, `depression_storage_depth_pervious_mm` | `depression_storage_depth` | |
+| `maximum_infiltration_rate_mm_per_h`, `minimum_infiltration_rate_mm_per_h` | `infiltration_rate` | |
+| `maximum_infiltration_depth_mm` | `infiltration_depth` | |
+| `infiltration_decay_coefficient_per_h` | `infiltration_decay_coefficient` | |
+| `soil_suction_head_mm` | `soil_suction_head` | |
+| `saturated_hydraulic_conductivity_mm_per_h` | `saturated_hydraulic_conductivity` | |
+| `soil_moisture_deficit`, `curve_number` | same name | |
+
+Some published quantities used here have open questions, too:
+
+| Field | Quantity | Open question |
+|---|---|---|
+| `diameter_mm` | `link_diameter` | RQ-001 |
+| `start_time_of_day_s` | `time_of_day` | RQ-011 |
 
 The draft quantities are not in `unit_profile.h` yet, so there are no display units for
 them.
@@ -75,7 +86,7 @@ them.
 - Dry-weather flow and other direct inflows, and evaporation and seepage.
 - Trapezoidal and other open channels, force mains with their own friction formula.
 - Side-flow and roadway weirs. Their coefficients need a decision in the measurement
-  standard first (`weir_discharge_coefficient`).
+  standard first (RQ-005).
 - Controls, tidal and time-varying outfall levels, snow, groundwater, low impact
   development, and water quality.
 - Map annotations attached to drainage entities, and storage in DVMDB.

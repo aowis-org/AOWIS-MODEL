@@ -102,10 +102,7 @@ quantities:
     swmm: "[XSECTIONS] Geom1 for circular conduits (m)"
     status: published
     since: "0.1"
-    open_question: >-
-      Internal and nominal diameter are different quantities (REQ-MEAS-003). Hydraulics
-      needs the internal one. Should this become the internal diameter, with nominal
-      diameter registered separately?
+    review_questions: [RQ-001]
 
   - id: tank_diameter
     unit: "m"
@@ -348,9 +345,7 @@ quantities:
     reference: atmospheric pressure
     status: published
     since: "0.1"
-    open_question: >-
-      conversion.h converts this quantity to kPa, bar and psi with EPANET's rounded
-      factors, not the exact ones. The standard should say so, or require exact factors.
+    review_questions: [RQ-010]
 
   - id: water_level
     unit: "m"
@@ -363,9 +358,7 @@ quantities:
     reference: stated per field, for example the tank bottom
     status: published
     since: "0.1"
-    open_question: >-
-      The model rules require values of 0 or more. That only fits when the reference is
-      the lowest point. Should the standard fix the reference to the bottom?
+    review_questions: [RQ-002]
 
   - id: tank_initial_level
     unit: "m"
@@ -449,9 +442,7 @@ quantities:
     usage: Physical pressure measurements, sensors, SCADA data, and external exchange
     status: published
     since: "0.1"
-    open_question: >-
-      The registry does not say whether this is gauge or absolute pressure. Sensors
-      report both.
+    review_questions: [RQ-007]
 
   - id: stress
     unit: "MPa"
@@ -499,9 +490,7 @@ quantities:
     exclusive_maximum: 86400
     status: published
     since: "0.1"
-    open_question: >-
-      The standard does not state the time zone, or what happens on days with a clock
-      change.
+    review_questions: [RQ-011]
 
   # ---- Hydraulic Coefficients and Other Dimensionless Quantities ----
 
@@ -526,10 +515,7 @@ quantities:
     swmm: "[CONDUITS] Roughness"
     status: published
     since: "0.1"
-    open_question: >-
-      Manning's n has the dimension s/m^(1/3), so it is a plain number only together
-      with a stated equation. Add V = (1/n) R^(2/3) S^(1/2), with V in m/s, R in m and S
-      in m/m, to the definition?
+    review_questions: [RQ-009]
 
   - id: minor_loss_coefficient
     unit: "1"
@@ -621,7 +607,7 @@ quantities:
     exclusive_minimum: 0
     status: published
     since: "0.1"
-    open_question: The reference density should be stated. conversion.h uses 1000 kg/m3.
+    review_questions: [RQ-012]
 
   - id: relative_viscosity
     unit: "1"
@@ -666,9 +652,7 @@ quantities:
     maximum: 1
     status: published
     since: "0.1"
-    open_question: >-
-      Other shares of a whole, such as efficiency, are in %. One rule for all shares
-      would be easier to follow.
+    review_questions: [RQ-013]
 
   - id: hydraulic_accuracy
     unit: "1"
@@ -870,9 +854,7 @@ quantities:
     minimum: 0
     status: published
     since: "0.1"
-    open_question: >-
-      The model field ends in mm2_per_m, but the suffix is mm2_per_m_head. Which one is
-      right?
+    review_questions: [RQ-014]
 
   # ---- Water Quality Quantities ----
 
@@ -1048,9 +1030,7 @@ quantities:
     status: draft
     since: "0.2"
     ai_drafted: true
-    open_question: >-
-      Is snow included? SWMM treats precipitation as snow below a set temperature. This
-      draft covers rain only.
+    review_questions: [RQ-006]
 
   - id: rainfall_intensity
     unit: "mm/h"
@@ -1063,6 +1043,7 @@ quantities:
     status: draft
     since: "0.2"
     ai_drafted: true
+    review_questions: [RQ-006]
 
   - id: evaporation_rate
     unit: "mm/d"
@@ -1252,9 +1233,7 @@ quantities:
     status: draft
     since: "0.2"
     ai_drafted: true
-    open_question: >-
-      This is a ratio that can exceed 1 when water also flows in from elsewhere, so it
-      is in 1 and not in %. Engineers write it as a decimal, too.
+    review_questions: [RQ-008]
 
   # ---- Infiltration and Soil Quantities ----
 
@@ -1380,9 +1359,7 @@ quantities:
     status: draft
     since: "0.2"
     ai_drafted: true
-    open_question: >-
-      Overlaps with water_level if that reference is fixed to the bottom. In that case
-      one of the two is enough.
+    review_questions: [RQ-002]
 
   - id: structure_depth
     unit: "m"
@@ -1423,9 +1400,7 @@ quantities:
     status: draft
     since: "0.2"
     ai_drafted: true
-    open_question: >-
-      Circular pipes use link_diameter in mm. Channels can be tens of metres wide, so
-      this draft uses m for all other shapes. Is that split acceptable?
+    review_questions: [RQ-003]
 
   - id: cross_section_width
     unit: "m"
@@ -1440,6 +1415,7 @@ quantities:
     status: draft
     since: "0.2"
     ai_drafted: true
+    review_questions: [RQ-003]
 
   - id: side_slope_ratio
     unit: "1"
@@ -1465,9 +1441,7 @@ quantities:
     status: draft
     since: "0.2"
     ai_drafted: true
-    open_question: >-
-      Sewer drawings often use per mille. The existing head_loss_gradient uses m/km,
-      which is the same number. Choose % or m/km?
+    review_questions: [RQ-004]
 
   - id: relative_filling_depth
     unit: "%"
@@ -1586,7 +1560,4 @@ quantities:
     status: draft
     since: "0.2"
     ai_drafted: true
-    open_question: >-
-      SWMM's coefficient has the unit m^0.5/s, which UCUM cannot express. This draft
-      uses the dimensionless form instead. SWMM's side-flow and roadway weirs use other
-      equations and need a separate rule.
+    review_questions: [RQ-005]

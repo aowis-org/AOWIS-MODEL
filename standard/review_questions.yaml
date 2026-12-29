@@ -1,0 +1,267 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Open questions about the AOWIS measurement standard, and the answers to them.
+# The fields and the review process are described in README.md in this folder.
+#
+# Every provisional choice was suggested by an AI and is not a decision.
+#
+# Run tools/generate_standard.py after every change.
+
+schema_version: 1
+
+questions:
+
+  # ---- For water engineers, sent out in generated/questionnaire.docx ----
+
+  - id: RQ-001
+    title: Pipe diameter
+    audience: engineers
+    status: open
+    quantities: [link_diameter]
+    question: >-
+      When a network model asks for the diameter of a pipe, should that be the measured
+      internal diameter?
+    example: >-
+      A polyethylene pipe sold as DN 110 has an outside diameter of 110 mm. Inside, it
+      measures 90 mm (SDR 11) or 96.8 mm (SDR 17), depending on the wall thickness.
+    provisional: >-
+      The diameter is always the internal diameter in mm. The nominal size, such as
+      DN 110, is kept as a separate label and never used in calculations.
+    reason: >-
+      The flow depends on the internal diameter. ISO 6708 says that the number after DN
+      is not a measurable value.
+    follow_up: >-
+      Change the definition to internal diameter. The nominal size becomes a text field
+      and not a quantity (ISO 6708, REQ-MEAS-007).
+
+  - id: RQ-002
+    title: Water level and water depth
+    audience: engineers
+    status: open
+    quantities: [water_level, water_depth]
+    question: >-
+      Is it clear enough to use one term for the height of water above the lowest point
+      inside a tank, a manhole or a pipe? Or do you need "level" and "depth" as two
+      different values?
+    example: >-
+      A tank floor is at 250.0 m above sea level and the water surface at 253.2 m. We
+      would store 3.2 m.
+    provisional: >-
+      One value, always measured from the lowest inside point. Heights above sea level
+      are a separate value.
+    reason: >-
+      EPANET measures tank levels from the tank bottom, and SWMM measures depths from
+      the invert. Both are the same kind of measurement.
+    follow_up: >-
+      Fix the reference of water_level to the lowest inside point and drop water_depth.
+      The model fields ending in water_depth_m would then use water_level.
+
+  - id: RQ-003
+    title: Size of non-circular pipes and channels
+    audience: engineers
+    status: open
+    quantities: [cross_section_height, cross_section_width]
+    question: >-
+      Which unit do you expect for the height and width of egg-shaped sewers, box
+      culverts and open channels?
+    example: >-
+      An egg-shaped sewer 800 mm wide and 1200 mm high would be entered as 0.8 m and
+      1.2 m, but a circular pipe beside it as 800 mm.
+    provisional: >-
+      Metres for all non-circular shapes, millimetres for circular pipes.
+    reason: >-
+      Open channels can be many metres wide. The drawback is that sewer standards often
+      give egg-shaped sizes in millimetres, for example 800/1200.
+    follow_up: None. The draft already uses metres.
+
+  - id: RQ-004
+    title: Slope of sewers
+    audience: engineers
+    status: open
+    quantities: [conduit_slope]
+    question: In which form do you normally give the slope of a sewer?
+    example: >-
+      A sewer that falls 0.5 m over 100 m has a slope of 5 m/km, which is the same as
+      5 ‰, 0.5 % or 1:200.
+    provisional: m/km, which is the same number as per mille (‰).
+    reason: >-
+      Sewer slopes are small, so the numbers stay easy to read. We already use m/km for
+      the head loss in water pipes.
+    follow_up: >-
+      Change the unit from % to m/km and the suffix from percent to m_per_km. The model
+      has no field for it yet.
+
+  - id: RQ-005
+    title: Weir coefficient
+    audience: engineers
+    status: open
+    quantities: [weir_discharge_coefficient]
+    question: >-
+      Which weir coefficient do you use in practice, and where do you take its value
+      from? Do you use a different equation for side weirs, such as those in storm
+      overflows?
+    example: >-
+      For the same sharp-crested weir, one engineer writes 0.62, another 1.84 (SWMM in
+      metric units) and a third 3.33 (SWMM in US units).
+    provisional: >-
+      The dimensionless coefficient, here 0.62, in Q = (2/3) Cd b sqrt(2 g) h^(3/2). Side
+      weirs get their own coefficient later.
+    reason: >-
+      A dimensionless coefficient is the same in every system of units. SWMM uses a
+      different equation for side weirs, so one coefficient can't serve both.
+    follow_up: >-
+      None for transverse and V-notch weirs. Side-flow and roadway weirs need their own
+      quantities before the model can contain them.
+
+  - id: RQ-006
+    title: Rain and snow
+    audience: engineers
+    status: open
+    quantities: [rainfall_depth, rainfall_intensity]
+    question: >-
+      Does the rain data you work with include melted snow? If so, do you need to keep
+      rain and snow apart?
+    example: >-
+      A heated rain gauge melts the snow that falls into it and records 4 mm. The same
+      4 mm could have been rain.
+    provisional: >-
+      Rainfall means rain only. Snow is added later as a separate value.
+    reason: >-
+      Snow runs off only when it melts, often days later. The drawback is that weather
+      services report rain and snow together as precipitation, so records from cold
+      periods would have to be separated first.
+    follow_up: >-
+      None while the model has no snow. SWMM reads total precipitation and separates
+      snow by air temperature, so adding snow needs a precipitation quantity.
+
+  - id: RQ-007
+    title: Pressure
+    audience: engineers
+    status: open
+    quantities: [pressure]
+    question: >-
+      Are the pressures you measure and exchange always relative to the surrounding air
+      (gauge pressure)? Where do you meet absolute pressure?
+    example: An open tap reads 0 kPa as gauge pressure and about 101 kPa as absolute pressure.
+    provisional: >-
+      Pressure always means gauge pressure. Absolute pressure would be a separate value.
+    reason: Pressure in a water network is normally compared with the outside air.
+    follow_up: Add the reference to the definition. Absolute sensors are converted on import.
+
+  # ---- Software choices, not in the questionnaire ----
+
+  - id: RQ-008
+    title: Form of the runoff coefficient
+    audience: project
+    status: open
+    quantities: [runoff_coefficient]
+    question: Is the runoff coefficient a plain number or a percentage?
+    provisional: A plain number, such as 0.7.
+    reason: >-
+      Engineers write it as a decimal, and it can exceed 1 when water also flows in from
+      elsewhere.
+    follow_up: None. The draft already uses unit 1.
+
+  - id: RQ-009
+    title: Equation behind Manning's n
+    audience: project
+    status: open
+    quantities: [chezy_manning_roughness_coefficient]
+    question: >-
+      Manning's n has the dimension s/m^(1/3), so it is a plain number only together with
+      a stated equation. Should the definition state it?
+    provisional: >-
+      Yes: V = (1/n) R^(2/3) S^(1/2), with V in m/s, R in m and S in m/m.
+    reason: >-
+      The draft of overland_flow_roughness_coefficient states its equation, too.
+    follow_up: Add the equation to the definition.
+
+  - id: RQ-010
+    title: Factors between pressure head and pressure
+    audience: project
+    status: open
+    quantities: [pressure_head]
+    question: >-
+      conversion.h converts pressure head to kPa, bar and psi with EPANET's rounded
+      factors. Should the standard require exact ones?
+    example: 1 m of water is 9.80665 kPa exactly, and 9.80185 kPa with EPANET's factors.
+    provisional: >-
+      Exact factors: standard gravity 9.80665 m/s2, and 1000 kg/m3 times the specific
+      gravity. EPANET's factors are used only to read and write EPANET files.
+    reason: >-
+      The rounding is one program's convention and not physics. The drawback is that a
+      displayed pressure differs from EPANET's by about 0.05 %.
+    follow_up: >-
+      State the rule in the standard, then change convert() in conversion.h, which uses
+      EPANET's factors on purpose so that imported pressures look unchanged.
+
+  - id: RQ-011
+    title: Time zone and clock changes
+    audience: project
+    status: open
+    quantities: [time_of_day]
+    question: Which clock does a time of day refer to, and what happens on days with a clock change?
+    provisional: >-
+      The project's local time. A simulation keeps the UTC offset that applies at its
+      start, so every simulated day has 24 hours.
+    reason: >-
+      Water use follows local time. The limit of 86400 s does not hold on a day with 25
+      hours unless the offset is kept.
+    follow_up: >-
+      Add the rule to the definition. Rain and sensor data recorded in UTC must be
+      converted on import.
+
+  - id: RQ-012
+    title: Reference density of specific gravity
+    audience: project
+    status: open
+    quantities: [specific_gravity]
+    question: Which density has the specific gravity 1?
+    provisional: 1000 kg/m3.
+    reason: conversion.h already uses it.
+    follow_up: Add the reference density to the definition.
+
+  - id: RQ-013
+    title: Shares as a fraction or in percent
+    audience: project
+    status: open
+    quantities: [mixing_fraction]
+    question: >-
+      Other shares of a whole, such as efficiency, are in %. Should the mixing fraction
+      be, too?
+    provisional: No, it stays a fraction from 0 to 1.
+    reason: The name says fraction, and the model and EPANET both use 0 to 1.
+    follow_up: None.
+
+  - id: RQ-014
+    title: Suffix and meaning of the leak area expansion
+    audience: project
+    status: open
+    quantities: [leak_area_expansion_per_pressure_head]
+    question: >-
+      The model field ends in mm2_per_m, but the suffix in the standard is
+      mm2_per_m_head. Which one is right, and is the value per 100 m of pipe?
+    provisional: >-
+      The suffix is mm2_per_m, and the value applies to each 100 m of pipe, like the leak
+      area itself.
+    reason: >-
+      mm2_per_m follows from the unit. EPANET 2.3 multiplies both the leak area and its
+      expansion by the pipe length divided by 100 (leakage.c), but the definition does
+      not mention the length.
+    follow_up: >-
+      Change the suffix in the standard and add "per 100 m of pipe" to the definition.
+      Check that the EPANET adapter converts the length for files in feet.
+
+# People who answered. Name someone only with their permission.
+#   - id: R1
+#     role: Network planner at a water utility
+#     name: ...
+#     name_permission: true
+reviewers: []
+
+# Answers to the questions, and comments on single definitions.
+#   - question: RQ-001            or  quantity: surcharge_depth
+#     reviewer: R1
+#     date: "2027-01-31"
+#     text: ...
+answers: []
