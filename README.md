@@ -8,11 +8,13 @@ The repository does not implement the AOWIS server, persistence, REST APIs, user
 
 ## Specification and Model
 
-The AOWIS wiki defines the normative domain rules and terminology. This repository defines the corresponding concrete C++ representation.
+The AOWIS measurement standard is maintained in [`standard/`](standard/README.md): its numbered requirements, quantities and canonical units. The AOWIS wiki publishes them, and `canonical_registry.h` is generated from the same source. Change them in `standard/` first, never only on the wiki.
 
-Both must evolve together. A conflict between the wiki specification and the C++ model is considered a defect and must be resolved explicitly rather than allowing either representation to silently override the other.
+For all other domain rules and terminology, the AOWIS wiki is normative, and this repository defines the corresponding C++ representation.
 
-Relevant measurement specifications:
+A conflict between the standard, the wiki and the C++ model is a defect and must be resolved explicitly.
+
+Published measurement pages and the unit code they use:
 
 - [Measurement: Units](https://aowis.org/index.php/Measurement:Units)
 - [Measurement: Canonical Units](https://aowis.org/index.php/Measurement:Canonical_Units)
@@ -30,9 +32,7 @@ AOWIS uses canonical SI-based engineering units.
 - Multiple authoritative representations of the same quantity in different units must not be stored in the model.
 - Dynamically represented or serialized unit identifiers must conform to UCUM.
 
-The canonical units and quantity identifiers are defined by the AOWIS measurement specification and must remain consistent with the fields in this repository.
-
-The requirements and quantities are maintained in [`standard/`](standard/README.md). `tools/generate_standard.py` generates `canonical_registry.h`, the wiki tables and JSON files from there.
+The canonical units and quantity identifiers are defined in [`standard/`](standard/README.md) and must remain consistent with the fields in this repository. `tools/generate_standard.py` generates `canonical_registry.h`, the wiki tables and JSON files from there.
 
 ## Repository Structure
 
@@ -98,10 +98,9 @@ Independent DVMDB layer persistence remains phase B.
 `include/aowis/model/edit/model_edit_transaction.h` defines atomic, reversible
 model-edit events with a compact deterministic binary envelope and SHA-256
 integrity check. See [docs/edit-transactions.md](docs/edit-transactions.md) for
-format and offline queue semantics. The authoritative typed entity codec is
-currently being moved out of DVMDB into MODEL; until then this new envelope
-accepts already encoded entity images and does not duplicate entity encoding.
-
+format and offline queue semantics. The envelope carries entity images already
+encoded by MODEL's typed entity codec and does not duplicate entity encoding. See
+[Canonical serialization and offline editing](#canonical-serialization-and-offline-editing).
 
 ## Solver-Neutral Boundary
 
@@ -197,7 +196,7 @@ QList<HydraulicCurvePumpHead> curves_pump_head;
 
 ## Contributing
 
-Changes to measurement quantities, canonical units, unit-bearing field names, or serialization semantics must be reviewed against the AOWIS measurement specification.
+Changes to measurement quantities, canonical units, unit-bearing field names, or serialization semantics must be reviewed against the AOWIS measurement standard in [`standard/`](standard/README.md).
 
 A model change that introduces or modifies a measured quantity should identify:
 
@@ -206,9 +205,11 @@ A model change that introduces or modifies a measured quantity should identify:
 - its canonical UCUM unit identifier;
 - the corresponding C++ field name and type;
 - any required conversion at external-system boundaries;
-- any corresponding wiki specification change.
+- the corresponding change in `standard/`.
 
-Changes to the wiki specification that affect the concrete data model should be accompanied by the corresponding model update, or by a clearly documented follow-up task.
+Change measurement requirements and quantities in the YAML files, run `./tools/generate_standard.py`, and commit the generated files with them. Then copy the changed pages to the wiki. [standard/README.md](standard/README.md) describes the steps.
+
+Changes to other domain rules on the wiki that affect the concrete data model should be accompanied by the corresponding model update, or by a clearly documented follow-up task.
 
 ## License
 
