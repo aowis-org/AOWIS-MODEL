@@ -4,6 +4,7 @@
 #include <aowis/model/map/map_annotation.h>
 
 #include <QString>
+#include <QUuid>
 #include <QVector>
 
 namespace aowis::model
@@ -12,6 +13,10 @@ struct ModelValidationIssue
 {
     QString path;
     QString description;
+    // The entity to highlight. Set by the drainage and hydrology validation;
+    // null for a problem of the whole network and in the other libraries,
+    // which name the entity in the path only.
+    QUuid entity_uuid = {};
 };
 
 struct ModelValidationReport

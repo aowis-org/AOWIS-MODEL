@@ -22,10 +22,14 @@ file(GLOB_RECURSE AOWIS_MODEL_SCHEMA_HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/include/aowis/model/*.h")
 set(AOWIS_MODEL_CODEC_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/model_codec.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/distribution/model_codec.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/distribution/model_codec.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/drainage/model_codec.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hydrology/model_codec.cpp")
 set(AOWIS_MODEL_VALUE_RULE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/model_value_validation.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/distribution/model_value_validation.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/distribution/model_value_validation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/drainage/model_value_validation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hydrology/model_value_validation.cpp")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${AOWIS_MODEL_SCHEMA_HEADERS}
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_model_codec.py"
@@ -51,6 +55,8 @@ message(STATUS "AOWIS MODEL codec: ${AOWIS_MODEL_CODEC_SCHEMA_OUTPUT}")
 # only towards the core:
 #
 #   AOWIS::Model -> AOWIS::ModelDistribution -> AOWIS::ModelCore
+#                -> AOWIS::ModelDrainage     ->
+#                -> AOWIS::ModelHydrology    ->
 #
 # AOWIS::Model is the complete model. tests/library_boundaries_test.py assigns
 # every file to its library and verifies the include directions.
@@ -82,6 +88,7 @@ add_library(aowis-model-core STATIC
     src/core/model_value_validation.cpp
 
     src/core/model_codec_internal.h
+    src/core/model_entity_validation_internal.h
     src/core/model_field_merge_internal.h
     src/core/model_value_rules_internal.h
 
@@ -139,6 +146,42 @@ add_library(aowis-model-distribution STATIC
 aowis_model_configure_library(aowis-model-distribution ModelDistribution)
 target_link_libraries(aowis-model-distribution PUBLIC AOWIS::ModelCore)
 
+# Drainage: sewers and storm drains.
+add_library(aowis-model-drainage STATIC
+    src/drainage/model_codec.cpp
+    src/drainage/model_value_validation.cpp
+
+    include/aowis/model/drainage/drainage_curves.h
+    include/aowis/model/drainage/drainage_links.h
+    include/aowis/model/drainage/drainage_nodes.h
+    include/aowis/model/drainage/drainage_types.h
+    include/aowis/model/drainage/network_hydraulic_drainage.h
+    include/aowis/model/edit/hydraulic_drainage_root_edit.h
+    include/aowis/model/serialization/model_codec_drainage.h
+    include/aowis/model/serialization/model_field_merge_drainage.h
+    include/aowis/model/serialization/model_validation_drainage.h
+)
+aowis_model_configure_library(aowis-model-drainage ModelDrainage)
+target_link_libraries(aowis-model-drainage PUBLIC AOWIS::ModelCore)
+
+# Hydrology: rain and runoff. Refers to drainage nodes by UUID only, so neither
+# library needs the other.
+add_library(aowis-model-hydrology STATIC
+    src/hydrology/model_codec.cpp
+    src/hydrology/model_value_validation.cpp
+
+    include/aowis/model/edit/hydrology_catchment_root_edit.h
+    include/aowis/model/hydrology/hydrology_catchment.h
+    include/aowis/model/hydrology/hydrology_rain.h
+    include/aowis/model/hydrology/hydrology_subcatchment.h
+    include/aowis/model/hydrology/hydrology_types.h
+    include/aowis/model/serialization/model_codec_hydrology.h
+    include/aowis/model/serialization/model_field_merge_hydrology.h
+    include/aowis/model/serialization/model_validation_hydrology.h
+)
+aowis_model_configure_library(aowis-model-hydrology ModelHydrology)
+target_link_libraries(aowis-model-hydrology PUBLIC AOWIS::ModelCore)
+
 # The complete model, and the operations spanning every library.
 add_library(aowis-model STATIC
     src/model_field_merge.cpp
@@ -148,7 +191,8 @@ add_library(aowis-model STATIC
     include/aowis/model/serialization/model_validation.h
 )
 aowis_model_configure_library(aowis-model Model)
-target_link_libraries(aowis-model PUBLIC AOWIS::ModelDistribution AOWIS::ModelCore)
+target_link_libraries(aowis-model PUBLIC
+    AOWIS::ModelDistribution AOWIS::ModelDrainage AOWIS::ModelHydrology AOWIS::ModelCore)
 # Used only by existing downstream enum-verification regression tests.
 set_property(TARGET aowis-model PROPERTY
     AOWIS_MODEL_ENUM_DIR "${AOWIS_MODEL_GENERATED_DIR}")
@@ -161,6 +205,7 @@ include(GNUInstallDirs)
 
 install(
     TARGETS aowis-model aowis-model-core aowis-model-distribution
+        aowis-model-drainage aowis-model-hydrology
     EXPORT AOWISModelTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -229,6 +274,14 @@ if(BUILD_TESTING)
     add_executable(aowis-model-distribution-library-test tests/model_distribution_library_test.cpp)
     target_link_libraries(aowis-model-distribution-library-test PRIVATE AOWIS::ModelDistribution)
     add_test(NAME aowis-model-distribution-library COMMAND aowis-model-distribution-library-test)
+
+    add_executable(aowis-model-drainage-library-test tests/model_drainage_library_test.cpp)
+    target_link_libraries(aowis-model-drainage-library-test PRIVATE AOWIS::ModelDrainage)
+    add_test(NAME aowis-model-drainage-library COMMAND aowis-model-drainage-library-test)
+
+    add_executable(aowis-model-hydrology-library-test tests/model_hydrology_library_test.cpp)
+    target_link_libraries(aowis-model-hydrology-library-test PRIVATE AOWIS::ModelHydrology)
+    add_test(NAME aowis-model-hydrology-library COMMAND aowis-model-hydrology-library-test)
 
     add_test(NAME aowis-model-library-boundaries
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/library_boundaries_test.py"

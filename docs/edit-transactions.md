@@ -72,6 +72,9 @@ edits. Editing controls must use `HydraulicData::setNetworkRootMetadata` (or a
 specialized setter such as `setSimulationHeadlossFormula`); direct mutation of
 the in-memory root without capturing an event is not an accepted private edit.
 
+`NetworkHydraulicDrainageRoot` and `HydrologyCatchmentRoot` are the same edit type
+for a drainage network and a catchment. DVMDB doesn't support them yet.
+
 ### Annotation layer-root edits (DVMDB B1 contract)
 
 The special entity type `MapAnnotationLayerRoot` carries an ordinary

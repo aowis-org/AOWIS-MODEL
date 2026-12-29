@@ -23,7 +23,15 @@ LIBRARIES = {
         PUBLIC + 'hydraulic/*.h', PUBLIC + 'measurement/*.h',
         PUBLIC + 'edit/hydraulic_distribution_*.h',
         PUBLIC + 'serialization/*_distribution.h')),
-    'model': (('core', 'distribution'), (
+    'drainage': (('core',), (
+        'src/drainage/*',
+        PUBLIC + 'drainage/*.h', PUBLIC + 'edit/hydraulic_drainage_*.h',
+        PUBLIC + 'serialization/*_drainage.h')),
+    'hydrology': (('core',), (
+        'src/hydrology/*',
+        PUBLIC + 'hydrology/*.h', PUBLIC + 'edit/hydrology_*.h',
+        PUBLIC + 'serialization/*_hydrology.h')),
+    'model': (('core', 'distribution', 'drainage', 'hydrology'), (
         'src/*.cpp',
         PUBLIC + 'serialization/model_codec.h',
         PUBLIC + 'serialization/model_field_merge.h',

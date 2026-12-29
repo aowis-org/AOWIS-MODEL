@@ -2,7 +2,7 @@
 
 Shared C++ domain model for [AOWIS](https://aowis.org) applications, services, and infrastructure components.
 
-This repository provides common data structures and enums for representing AOWIS domain data. It currently covers projects, revisions, GIS coordinates, hydraulic networks, solver-neutral simulation configuration, and hydraulic simulation results. Electrical model structures are planned under the existing `electric` directory.
+This repository provides common data structures and enums for representing AOWIS domain data. It currently covers projects, revisions, GIS coordinates, water distribution networks with their simulation configuration and results, drainage networks, and the hydrology of catchments. Electrical model structures are planned under the existing `electric` directory.
 
 The repository does not implement the AOWIS server, persistence, REST APIs, user interfaces, or a hydraulic simulation engine. Simulation engines and file-format adapters consume and translate the shared model defined here.
 
@@ -39,8 +39,10 @@ The requirements and quantities are maintained in [`standard/`](standard/README.
 ```text
 include/aowis/model/
 ├── edit/              Logical reversible model-edit transactions
+├── drainage/          Sewer and storm drain networks
 ├── electric/          Reserved for electrical domain models
-├── hydraulic/        Hydraulic network and simulation-domain models
+├── hydraulic/        Water distribution network and simulation-domain models
+├── hydrology/        Rain gauges, rain series and subcatchments
 ├── measurement/      Measurement-device models
 ├── gis.h              Geographic and projected coordinate structures
 ├── project.h          Project metadata and lifecycle state
@@ -60,11 +62,16 @@ towards the core.
 | --- | --- | --- |
 | `AOWIS::ModelCore` | `src/core` | UUIDs, entity metadata, coordinates, units, project and revision data, map annotations, and the serialization, validation, merge and editing basics |
 | `AOWIS::ModelDistribution` | `src/distribution` | The pressurized water distribution network, its simulation options and results, and water meters |
+| `AOWIS::ModelDrainage` | `src/drainage` | The drainage network: manholes, outfalls, storage units, conduits, pumps, weirs and orifices |
+| `AOWIS::ModelHydrology` | `src/hydrology` | Rain gauges, rain series and subcatchments with infiltration |
 | `AOWIS::Model` | `src/model_field_merge.cpp` | Everything above, plus `mergeModelFields()` and `changedModelFields()`, which handle the entity kinds of every library |
 
 `serialization/model_codec.h`, `model_validation.h` and `model_field_merge.h`
 cover the complete model. Each library has its own part, for example
 `serialization/model_codec_core.h` and `model_codec_distribution.h`.
+
+Hydrology and drainage are described in
+[docs/drainage-and-hydrology.md](docs/drainage-and-hydrology.md).
 
 A new library gets its own `src/<library>` folder, is linked by `AOWIS::Model`,
 and is registered in `tools/check_model_codec.py`,
@@ -169,6 +176,7 @@ cmake --install build --prefix /desired/install/prefix
 Names are ordered from the broad shared group to the specific concept so related identifiers remain adjacent in autocomplete results.
 
 - Hydraulic topology types use the `HydraulicNode*`, `HydraulicLink*`, and `HydraulicCurve*` groups.
+- Drainage topology types use the `DrainageNode*`, `DrainageLink*`, and `DrainageCurve*` groups, hydrology types the `Hydrology*` group.
 - Hydraulic controls use the `HydraulicControl*` group.
 - Simulation results and statuses use the `HydraulicSimulationResult*` and `HydraulicSimulationStatus*` groups.
 - Configuration types use their actual domain responsibility, for example `HydraulicSolverOptions`, `WaterQualityReactionOptions`, and `PumpEnergyOptions`.
@@ -237,4 +245,4 @@ See [serialization ownership and pre-release format policy](docs/model-serializa
 
 ### Hydraulic network specialization
 
-`NetworkHydraulicDistribution` represents the existing pressurized water distribution model. `NetworkHydraulicDrainage` is reserved as the name of a future drainage network model; it is not currently implemented. There is no generic `NetworkHydraulic` base class.
+`NetworkHydraulicDistribution` represents the pressurized water distribution network and `NetworkHydraulicDrainage` the [drainage network](docs/drainage-and-hydrology.md). There is no generic `NetworkHydraulic` base class.

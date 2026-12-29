@@ -13,14 +13,18 @@ import sys
 import tempfile
 
 
-def run(source, *arguments, model=None, rules=None, codec=None):
+def run(source, *arguments, model=None, rules=None, codec=None, drainage_codec=None):
     command = [sys.executable, str(source / 'tools/check_model_codec.py'),
                str(model or source / 'include/aowis/model'),
                str(source / 'docs/model_codec_fields.json'),
                str(source / 'src/core/model_codec.cpp'),
                str(codec or source / 'src/distribution/model_codec.cpp'),
+               str(drainage_codec or source / 'src/drainage/model_codec.cpp'),
+               str(source / 'src/hydrology/model_codec.cpp'),
                '--value-rules', str(source / 'src/core/model_value_validation.cpp'),
-               str(rules or source / 'src/distribution/model_value_validation.cpp')]
+               str(rules or source / 'src/distribution/model_value_validation.cpp'),
+               str(source / 'src/drainage/model_value_validation.cpp'),
+               str(source / 'src/hydrology/model_value_validation.cpp')]
     command.extend(arguments)
     return subprocess.run(command, capture_output=True, text=True)
 
@@ -41,19 +45,19 @@ def main():
         expect(result.returncode == 0, 'unchanged sources rejected: ' + result.stderr)
         generated = output.read_text(encoding='utf-8')
         count = len(re.findall(r'struct ModelEnumValues<', generated))
-        expect(count == 41, f'expected 41 persisted enums, got {count}')
+        expect(count == 52, f'expected 52 persisted enums, got {count}')
         expect('HydraulicLinkValveType::PCV' in generated, 'valve enumerators missing')
         expect('HydraulicNodeElevationInputType::TerrainElevationAndOffset' in generated,
                'aliased enum missing')
         expect('HydraulicSimulationTimestepEventType' not in generated, 'non-persisted enum emitted')
         # The per-library tables partition the full one.
         library_tables = [(scratch / f'{library}_enum_values.inc').read_text(encoding='utf-8')
-                          for library in ('core', 'distribution')]
+                          for library in ('core', 'distribution', 'drainage', 'hydrology')]
         listed = [set(re.findall(r'struct ModelEnumValues<(\w+)>', table)) for table in library_tables]
         expect(listed[0] == {'EntityModelRole', 'MapAnnotationDomain', 'MapAnnotationTextSize'},
                f'unexpected core enums {listed[0]}')
-        expect(not listed[0] & listed[1] and
-               listed[0] | listed[1] == set(re.findall(r'struct ModelEnumValues<(\w+)>', generated)),
+        expect(sum(map(len, listed)) == count and
+               set.union(*listed) == set(re.findall(r'struct ModelEnumValues<(\w+)>', generated)),
                'library enum tables do not partition the full table')
         before = output.stat().st_mtime_ns
         expect(run(source, '--emit-enums', str(output)).returncode == 0, 'second run failed')
@@ -83,6 +87,18 @@ def main():
             result = run(source, codec=missing_merge)
             expect(result.returncode == 1 and name in result.stderr,
                    f'root merge without {name} accepted')
+
+        # So does a root or entity field missing from a drainage field merge.
+        drainage_text = (source / 'src/drainage/model_codec.cpp').read_text(encoding='utf-8')
+        for removed, name in (
+                ('    merge.field(&NetworkHydraulicDrainage::title, "title");\n', 'title'),
+                ('    merge.field(&DrainageNodeManhole::ponded_area_m2, "ponded_area_m2");\n', 'ponded_area_m2')):
+            expect(drainage_text.count(removed) == 1, f'field merge line for {name} not found')
+            missing_merge = scratch / f'missing_drainage_merge_{name}.cpp'
+            missing_merge.write_text(drainage_text.replace(removed, ''), encoding='utf-8')
+            result = run(source, drainage_codec=missing_merge)
+            expect(result.returncode == 1 and name in result.stderr,
+                   f'field merge without {name} accepted')
 
         # A struct field holding numbers without a rule fails the build.
         missing_struct = scratch / 'missing_struct.cpp'

@@ -61,6 +61,9 @@ canonical bytes and digests, and a merge never has to reconcile an order.
 `sortHydraulicDistributionCollections()` puts an in-memory network into the
 canonical order. Lists *inside* an entity keep their order.
 
+The collections of `NetworkHydraulicDrainage` and `HydrologyCatchment` follow the
+same rules.
+
 Where a simulator needs an order (for example EPANET resolves simple
 controls acting on the same link at the same time by input order), an
 exporter should write the canonical order so that the result is reproducible.
@@ -92,5 +95,5 @@ explicit choice for exactly that field name resolves it.
 A quantity removed on one branch and unchanged on the other is removed;
 quantities added on both branches combine. `tools/check_model_codec.py` fails
 the build if a root field, or a field of a decomposed group, is missing from
-`mergeNetworkRootFields()`. A merged root is still revalidated as a whole
+`mergeNetworkRootFields()`, or an entity field from the merge of its entity. A merged root is still revalidated as a whole
 network before DVMDB publishes it.

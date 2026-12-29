@@ -114,6 +114,57 @@ void chooseMergeField(const T &base, const T &left, const T &right, T &merged,
     }
 }
 
+// Decodes the three images of one entity and merges it field by field. Call
+// field() for every field of T, then result().
+template<typename T> class EntityFieldMerge final
+{
+public:
+    EntityFieldMerge(const QUuid &object_uuid, const QByteArray &baseline_bytes,
+        const QByteArray &left_bytes, const QByteArray &right_bytes,
+        const QMap<QString, bool> &field_choices)
+        : base_(decodeCanonical(object_uuid, baseline_bytes)),
+          left_(decodeCanonical(object_uuid, left_bytes)),
+          right_(decodeCanonical(object_uuid, right_bytes)),
+          merged_(this->left_), field_choices_(field_choices)
+    {
+    }
+
+    template<typename Member> void field(Member T::*member, const char *name)
+    {
+        if (this->base_ && this->left_ && this->right_)
+            chooseMergeField(*this->base_, *this->left_, *this->right_, *this->merged_, member, name,
+                this->result_.conflicting_fields, this->field_choices_);
+    }
+
+    // nullopt if an image was invalid, noncanonical or of another object.
+    std::optional<ModelFieldMerge> result() const
+    {
+        if (!this->base_ || !this->left_ || !this->right_)
+            return std::nullopt;
+        ModelFieldMerge merge = this->result_;
+        if (merge.conflicting_fields.isEmpty())
+        {
+            merge.content = ModelCodec<T>::encode(*this->merged_);
+            if (merge.content.isEmpty())
+                return std::nullopt;
+        }
+        return merge;
+    }
+
+private:
+    static std::optional<T> decodeCanonical(const QUuid &object_uuid, const QByteArray &bytes)
+    {
+        std::optional<T> value = ModelCodec<T>::decode(bytes);
+        if (!value || value->uuid != object_uuid || ModelCodec<T>::encode(*value) != bytes)
+            return std::nullopt;
+        return value;
+    }
+
+    std::optional<T> base_, left_, right_, merged_;
+    const QMap<QString, bool> &field_choices_;
+    ModelFieldMerge result_;
+};
+
 } // namespace detail
 
 template<typename T>

@@ -9,6 +9,7 @@
 
 #include <QList>
 #include <QString>
+#include <QUuid>
 
 #include <cmath>
 #include <cstdint>
@@ -24,9 +25,12 @@ class Rules final
 public:
     explicit Rules(ModelValidationReport &report) : report_(report) {}
 
+    // Following issues belong to this entity; a null UUID ends that.
+    void setEntity(const QUuid &uuid) { this->entity_uuid_ = uuid; }
+
     void issue(const QString &path, const QString &message)
     {
-        this->report_.issues.append({path, message});
+        this->report_.issues.append({path, message, this->entity_uuid_});
     }
     void finite(const QString &path, double value)
     {
@@ -99,6 +103,7 @@ public:
 
 private:
     ModelValidationReport &report_;
+    QUuid entity_uuid_;
 };
 
 inline QString item(const QString &path, const char *field, qsizetype index)

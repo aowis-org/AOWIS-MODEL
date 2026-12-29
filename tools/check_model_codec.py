@@ -5,8 +5,10 @@ Checks, against the checked-out AOWIS Model headers:
 - the field manifest (docs/model_codec_fields.json) lists exactly the
   persisted structs and fields;
 - the codec reads and writes every field in manifest order;
-- the network-root field merge (mergeNetworkRootFields) lists every root
-  field and every field of each nested group it decomposes;
+- the root field merge of each network or catchment (such as
+  mergeNetworkRootFields) lists every root field and every field of each
+  nested group it decomposes;
+- the field merge of every entity lists every field of that entity;
 - with --value-rules: every numeric field (and every struct field that
   contains numbers) is checked by a value rule, so a new number can never be
   stored without a decided range;
@@ -30,6 +32,14 @@ import sys
 LIBRARY_HEADERS = {
     'core': ('entity.h', 'gis.h', 'map/*.h'),
     'distribution': ('measurement/water_meter.h', 'hydraulic/*.h'),
+    'drainage': ('drainage/*.h',),
+    'hydrology': ('hydrology/*.h',),
+}
+# Persisted structs holding entity collections, with their root field merge.
+ROOT_MERGES = {
+    'NetworkHydraulicDistribution': 'mergeNetworkRootFields',
+    'NetworkHydraulicDrainage': 'mergeDrainageRootFields',
+    'HydrologyCatchment': 'mergeHydrologyRootFields',
 }
 NUMERIC_TYPES = {'double', 'int', 'quint64', 'qint64', 'quint32', 'qint32', 'float'}
 
@@ -87,7 +97,7 @@ def inspect(root):
         reached[type_name] = models[type_name]
         for field_type, _ in models[type_name]:
             visit(element_type(field_type))
-    for persisted_root in ('NetworkHydraulicDistribution', 'MapAnnotation', 'MapAnnotationLayer'):
+    for persisted_root in (*ROOT_MERGES, 'MapAnnotation', 'MapAnnotationLayer'):
         visit(persisted_root)
     return dict(sorted(reached.items()))
 
@@ -141,28 +151,47 @@ def check_codec(expected, codec):
 
 
 def check_root_merge(expected, codec):
-    """Every non-collection NetworkHydraulicDistribution field, and every non-list field of
-    each struct whose members the root merge names (&Type::field), must be
+    """Every non-collection field of a root struct, and every non-list field of
+    each struct whose members its root merge names (&Type::field), must be
     merged explicitly, so a new root field can never be silently dropped."""
-    matches = re.findall(r'std::optional<ModelFieldMerge> mergeNetworkRootFields\(.*?\{(.*?)\n\}',
-                         codec, flags=re.S)
-    if len(matches) != 1:
-        print('Missing mergeNetworkRootFields() in the codec.', file=sys.stderr)
-        return False
-    body = matches[0]
-    named = set(re.findall(r'&(\w+)::(\w+)', body))
-    types = {type_name for type_name, _ in named} | {'NetworkHydraulicDistribution'}
-    for type_name in sorted(types):
-        if type_name not in expected:
-            continue
-        for field_type, name in expected[type_name]:
-            if field_type.startswith('QList<') and type_name == 'NetworkHydraulicDistribution':
-                continue  # collections merge through membership chunks
-            if field_type.startswith('QList<'):
+    for root, function in ROOT_MERGES.items():
+        matches = re.findall(r'std::optional<ModelFieldMerge> ' + function + r'\(.*?\{(.*?)\n\}',
+                             codec, flags=re.S)
+        if len(matches) != 1:
+            print(f'Missing {function}() in the codec.', file=sys.stderr)
+            return False
+        named = set(re.findall(r'&(\w+)::(\w+)', matches[0]))
+        types = {type_name for type_name, _ in named} | {root}
+        for type_name in sorted(types):
+            if type_name not in expected:
                 continue
-            if (type_name, name) not in named:
-                print(f'Network-root merge does not merge {type_name}::{name}.', file=sys.stderr)
+            for field_type, name in expected[type_name]:
+                if field_type.startswith('QList<'):
+                    continue  # collections merge through membership chunks
+                if (type_name, name) not in named:
+                    print(f'Network-root merge does not merge {type_name}::{name}.', file=sys.stderr)
+                    return False
+    return True
+
+
+def check_entity_merges(expected, codec):
+    """Every element type of a root collection has a field merge naming all of
+    its fields. An unnamed field would silently keep the left side's value."""
+    for root in ROOT_MERGES:
+        for field_type, _ in expected[root]:
+            if not field_type.startswith('QList<'):
+                continue
+            entity = element_type(field_type)
+            matches = re.findall(r'std::optional<ModelFieldMerge> mergeFieldsForType<' + entity
+                                 + r'>\(.*?\n\{(.*?)\n\}', codec, flags=re.S)
+            if len(matches) != 1:
+                print(f'Missing mergeFieldsForType<{entity}>() in the codec.', file=sys.stderr)
                 return False
+            named = re.findall(r'&' + entity + r'::(\w+), "(\w+)"', matches[0])
+            for _, name in expected[entity]:
+                if (name, name) not in named:
+                    print(f'Field merge of {entity} does not merge {name}.', file=sys.stderr)
+                    return False
     return True
 
 
@@ -270,7 +299,7 @@ def main():
     codec_text = read_sources(arguments.codec)
     if not check_codec(expected, codec_text):
         return 1
-    if not check_root_merge(expected, codec_text):
+    if not check_root_merge(expected, codec_text) or not check_entity_merges(expected, codec_text):
         return 1
     if arguments.value_rules:
         declared, _ = enums(header_files(root))

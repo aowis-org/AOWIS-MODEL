@@ -24,6 +24,8 @@ namespace aowis::model
 // multi_species as one field, and the project units by name, source profile
 // and per quantity ("presentation_units.units.<quantity>"); adding/removing
 // the whole unit set against a change on the other side is "presentation_units".
+// "drainage.network_root" and "hydrology.catchment_root" are the root metadata
+// images of NetworkHydraulicDrainage and HydrologyCatchment.
 // field_choices maps an explicitly conflicting field name to whether the
 // right side wins. Unknown names are rejected by the commit caller.
 std::optional<ModelFieldMerge> mergeModelFields(const QUuid &object_uuid,

@@ -1,6 +1,6 @@
 # Model value rules
 
-Every hydraulic model value is checked before it is stored, and again when it is read.
+Every hydraulic, drainage and hydrology model value is checked before it is stored, and again when it is read.
 
 **Principle.** Impossible values are rejected. Values a draft has not set yet are accepted: zero, empty lists and null references. Whether a model is complete enough to simulate is checked when it is exported to a simulator, not here. For example, a valve with diameter 0 can be stored, but a valve with diameter −1 cannot.
 
@@ -133,6 +133,43 @@ never constrain or change a hydraulic value.
 | MSX species: tolerances, diffusivity, dispersion | ≥ 0 (tolerance 0 = default) |
 | MSX initial qualities and source values | ≥ 0 |
 | MSX constants, parameters, overrides | finite |
+
+### Drainage network
+
+| Field | Rule |
+|---|---|
+| Invert elevations, outfall `boundary_hydraulic_head_m` | finite |
+| `structure_depth_m`, `surcharge_depth_m`, `ponded_area_m2`, storage `surface_area_m2` | ≥ 0 |
+| `initial_water_depth_m` | ≥ 0, and ≤ structure depth + surcharge depth once the structure depth is set |
+| Conduit lengths, roughness | as for pipes |
+| Diameters, `cross_section_height_m`, `cross_section_width_m` | ≥ 0 (0 = not set) |
+| `barrel_count` | ≥ 1 |
+| Conduit `invert_offset_from_m`, `invert_offset_to_m`; weir and orifice `crest_offset_m` | ≥ 0 |
+| Entry, exit and average minor loss coefficients | ≥ 0 |
+| Pump `startup_water_depth_m`, `shutoff_water_depth_m` | ≥ 0, startup > shutoff if both are set |
+| Weir and orifice discharge coefficients | > 0 |
+| Weir `end_contraction_count` | 0 … 2 |
+| Curves (depth and area, flow and head gain, depth and flow) | all values ≥ 0, x values strictly increase |
+| Links | the from-node and the to-node differ |
+
+### Hydrology
+
+| Field | Rule |
+|---|---|
+| Rain series `recording_interval_s` | > 0 s |
+| Rain series `start_time_of_day_s` | 0 … 86399 s |
+| Rain series points | intensity ≥ 0; each starts at least one recording interval after the previous one |
+| `boundary_vertices` | none, or at least 3 |
+| `catchment_area_calculated_m2`, `catchment_width_m`, `surface_slope_percent` | ≥ 0 |
+| `catchment_area_measured_m2` | > 0 |
+| `impervious_area_percent`, `zero_depression_storage_percent`, `internally_routed_runoff_percent` | 0 … 100 |
+| Overland flow roughness | > 0 |
+| Depression storage depths | ≥ 0 |
+| Infiltration rates, decay coefficient, depth, suction head, conductivity | ≥ 0, minimum rate ≤ maximum rate |
+| `soil_moisture_deficit` | 0 … 1 |
+| `curve_number` | > 0 … 100 |
+| `soil_drying_time_s` | > 0 s |
+| Subcatchment outlet | not the subcatchment itself |
 
 ## Changing a rule
 
